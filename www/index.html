@@ -633,6 +633,9 @@ function viewMe(){
     <button class="chip ${a.freckles?"on":""}" data-a="avt" data-k="freckles">נמשים</button><button class="chip ${a.mole?"on":""}" data-a="avt" data-k="mole">חן</button></div>
   <label class="f">מבנה גוף</label><div class="chips">${BODY.map(([k,n])=>`<button class="chip ${(a.body||"avg")===k?"on":""}" data-a="body" data-v="${k}">${n}</button>`).join("")}</div>
   <label class="f">גוון עור</label><div class="chips" style="margin-bottom:0">${SKIN.map(([c])=>`<button class="cchip ${a.skin===c?"on":""}" style="background:${c}" data-a="skin" data-v="${c}" aria-label="גוון"></button>`).join("")}</div></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:6px">ניקוי הארון</div>
+  <p class="note" style="margin:0 0 10px">מחיקת כל הבגדים והלוקים השמורים מהמכשיר. הדמות וההגדרות נשארות.</p>
+  <button class="btn danger" data-a="wipe" style="border:1px solid var(--line);background:var(--card)">🗑 מחיקת כל הבגדים</button></div>
   <div class="card"><div style="font-weight:700;margin-bottom:6px">גיבוי והעברה למכשיר אחר</div>
   <p class="note" style="margin:0 0 10px">כל הנתונים נשמרים רק על המכשיר הזה. כדי לעבור למכשיר אחר, שומרים קובץ גיבוי (למשל ב-iCloud Drive או במייל לעצמך) ופותחים אותו באפליקציה במכשיר החדש.</p>
   <div class="row"><button class="btn sec" data-a="export">שמירת גיבוי</button><button class="btn sec" data-a="import">שחזור מגיבוי</button></div></div>
@@ -886,6 +889,10 @@ document.addEventListener("click", async e=>{
       S.current.acc=(S.current.acc||[]).filter(x=>x!==ED.id);
       await save("items","current"); ED=null; drawEditor(); toast("הפריט נמחק"); render(); break; }
     case "export": exportBackup(); break;
+    case "wipe":{ if(!S.items.length){ toast("הארון כבר ריק"); return; }
+      if(!confirm(`למחוק את כל ${S.items.length} הפריטים ואת ${S.looks.length} הלוקים השמורים? אי אפשר לשחזר, אלא מקובץ גיבוי.`)) return;
+      S.items=[]; S.looks=[]; S.current={}; S.hist=[]; S.locks={};
+      await save("items","looks","current","locks"); toast("הארון נוקה"); render(); break; }
     case "import": $("#importIn").click(); break;
   }
 });
@@ -902,7 +909,9 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
 (async()=>{
   try{ await DB.open();
     const items=await DB.get("items");
-    S.items = items || seed();
+    // ארון ריק כברירת מחדל; פריטי דוגמה מגרסאות קודמות נמחקים
+    S.items = (items || []).filter(i=>!i.demo);
+    const demoRemoved = !!items && S.items.length!==items.length;
     S.avatar = await DB.get("avatar") || S.avatar; if(S.avatar.face){ delete S.avatar.face; save("avatar"); }
     S.looks = await DB.get("looks") || [];
     S.current = await DB.get("current") || {};
@@ -910,7 +919,12 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
     S.view = await DB.get("view") || "avatar";
     S.locks = await DB.get("locks") || {};
     if(!items) await save("items","avatar");
-  }catch(e){ S.items=seed(); toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
+    if(demoRemoved){ const ok=id=>!id||S.items.some(i=>i.id===id);
+      for(const c of ["outer","top","bottom","shoes"]) if(!ok(S.current[c])) S.current[c]=null;
+      S.current.acc=(S.current.acc||[]).filter(ok);
+      S.looks=S.looks.filter(l=>["top","bottom","outer","shoes"].every(c=>ok(l[c])));
+      S.hist=[]; await save("items","current","looks"); }
+  }catch(e){ S.items=[]; toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
   render();
   // פריטים שצולמו לפני שהייתה הסרת רקע: מכינים להם גרסה בלי רקע ברקע
   (async()=>{ let ch=false; for(const it of S.items){ if(it.photo && it.cut===undefined){ it.cut=await makeCutout(it.photo); ch=true; } }
