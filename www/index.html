@@ -99,7 +99,7 @@ body.look{overflow:hidden}
 .figure svg{height:96%;width:auto;max-width:100%;position:relative}
 .figure.cold{border:2px solid #a9d0ec;background:linear-gradient(180deg,#e4f1fb 0%,#f5fafe 55%,#fff 100%)}
 .figure .flake{position:absolute;color:#9cc6e6;font-size:15px;opacity:.85;pointer-events:none}
-.figure .badge{position:absolute;top:9px;right:10px;font-size:12px;font-weight:600;background:#d9ebf8;color:#2c6a95;border-radius:10px;padding:3px 9px}
+.figure .badge{position:absolute;bottom:9px;right:10px;z-index:5;font-size:12px;font-weight:600;background:#d9ebf8;color:#2c6a95;border-radius:10px;padding:3px 9px}
 .actions{display:flex;gap:8px;height:52px;flex:none}
 .actions button{border:0;border-radius:16px;font:inherit;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px}
 .act-cold{width:62px;background:var(--card);border:1px solid var(--line)!important;color:var(--muted);flex-direction:column;font-size:11px!important;gap:0!important}
@@ -119,6 +119,20 @@ body.look{overflow:hidden}
 .saved-top .prev svg{height:100%;width:auto}
 .looks .tile{position:relative;cursor:pointer}
 .looks .del{position:absolute;top:5px;left:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--muted);font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+
+/* תצוגת בגדים אמיתיים */
+.vt{position:absolute;top:8px;left:8px;display:flex;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:11px;padding:2px;z-index:5}
+.vt button{border:0;background:none;font:inherit;font-size:12px;padding:4px 9px;border-radius:9px;color:var(--muted)}
+.vt button.on{background:var(--accent);color:#fff;font-weight:600}
+.flat{position:absolute;inset:0}
+.flat .z{position:absolute;display:flex;align-items:center;justify-content:center}
+.flat .z img,.flat .z svg{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.flat .z img.raw{border-radius:10px}
+.flat .empty-z{color:var(--muted);font-size:12px}
+.cutrow{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:12px}
+.cutprev{width:58px;height:58px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;overflow:hidden}
+.cutprev img{max-width:100%;max-height:100%}
 </style>
 </head>
 <body>
@@ -159,7 +173,7 @@ const DB = {
   get(k){ return new Promise(res=>{ try{ const q=DB.db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(undefined);}catch(e){res(undefined)} }); },
   set(k,v){ return new Promise((res,rej)=>{ try{ const t=DB.db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error);}catch(e){rej(e)} }); }
 };
-const S = {items:[], avatar:{hair:"#8a6a48", hairLen:"long", skin:"#e8c4a6"}, looks:[], current:{}, cold:true, tab:"look"};
+const S = {items:[], avatar:{hair:"#8a6a48", hairLen:"long", skin:"#e8c4a6"}, looks:[], current:{}, cold:true, tab:"look", view:"avatar"};
 async function save(...keys){
   try{ for(const k of keys) await DB.set(k, S[k]); }
   catch(e){ toast("השמירה נכשלה — ייתכן שאין מספיק מקום במכשיר"); }
@@ -370,6 +384,18 @@ function render(){
   $("#view").innerHTML = ({look:viewLook, closet:viewCloset, saved:viewSaved, me:viewMe})[S.tab]();
 }
 function thumbOf(it){ return it.photo?`<img src="${it.photo}" alt="">`:itemIcon(it); }
+function clothesHTML(l){
+  const dress=!!(l.top&&l.top.type==="dress"), skirt=!!(l.bottom&&l.bottom.type==="skirt");
+  const pic=it=> (it.cut && it.useCut!==false) ? `<img src="${it.cut}" alt="">` : it.photo ? `<img class="raw" src="${it.photo}" alt="">` : itemIcon(it);
+  const z=(it,t,h,w,zi)=> it ? `<div class="z" style="top:${t}%;height:${h}%;left:${(100-w)/2}%;width:${w}%;z-index:${zi}">${pic(it)}</div>` : "";
+  let h=`<div class="flat">`;
+  if(!dress) h+=z(l.bottom, 40, skirt?32:47, 64, 1);
+  h+=z(l.shoes, skirt||dress?80:87, 10, 52, 1);
+  if(l.outer){ h+=z(l.outer, 6, dress?50:40, 90, 2); h+=z(l.top, 10, dress?58:33, 46, 3); }
+  else h+=z(l.top, 7, dress?62:37, 80, 3);
+  if(![l.top,l.bottom,l.outer,l.shoes].some(Boolean)) h+=`<div class="z empty-z" style="inset:0">אין פריטים בלוק</div>`;
+  return h+`</div>`;
+}
 function viewLook(){
   ensureCurrent(); const l=currentLook(), dress=isDressOn();
   const slots=CAT_ORDER.map(c=>{
@@ -383,7 +409,9 @@ function viewLook(){
   }).join("");
   const flakes = S.cold ? [[8,14],[86,10],[14,52],[80,46],[10,84],[84,82]].map(([x,y],i)=>`<span class="flake" style="left:${x}%;top:${y}%;font-size:${12+(i%3)*4}px">❄</span>`).join("")+`<span class="badge">❄️ קר היום</span>` : "";
   return `<div class="stage"><div class="slots">${slots}</div>
-    <div class="figure ${S.cold?"cold":""}">${flakes}${avatarSVG(l,S.avatar)}</div></div>
+    <div class="figure ${S.cold?"cold":""}">${flakes}
+      <div class="vt"><button class="${S.view!=="clothes"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${S.view==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים</button></div>
+      ${S.view==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div></div>
     <div class="actions">
       <button class="act-cold ${S.cold?"on":""}" data-a="cold" aria-pressed="${S.cold}"><span class="i">❄️</span>קר</button>
       <button class="act-main" data-a="suggest">✨ הציעי לי לוק</button>
@@ -444,6 +472,7 @@ function closePicker(){ $("#sheet").innerHTML=""; }
 let ED=null;
 function openEditor(it){
   ED = it ? {...it, isNew:false} : {id:uid(), cat:"top", type:"tee", color:"#f7f5f0", name:"", photo:null, isNew:true, autoName:true};
+  if(ED.photo && ED.cut===undefined){ ED.cutBusy=true; const ph=ED.photo; makeCutout(ph).then(c=>{ if(ED&&ED.photo===ph){ ED.cut=c; ED.cutBusy=false; drawEditor(); } }); }
   drawEditor();
 }
 function autoName(){ return `${CATS[ED.cat].types[ED.type]} ${colorName(ED.color)}`; }
@@ -455,7 +484,10 @@ function drawEditor(){
     <h3>${ED.isNew?"פריט חדש":"עריכת פריט"}</h3>
     ${ED.photo ? `<div class="photo-wrap"><div class="photo-box" data-a="pick"><img id="edImg" src="${ED.photo}" alt=""></div>
         ${ED.mark?`<span class="pick-mark" style="left:${ED.mark[0]}%;top:${ED.mark[1]}%;background:${ED.color}"></span>`:""}</div>
-      <div class="photo-tools"><span>👆 נגעי בבגד בתמונה כדי לבחור את הצבע שלו</span><button data-a="photo">החלפת תמונה</button></div>`
+      <div class="photo-tools"><span>👆 נגעי בבגד בתמונה כדי לבחור את הצבע שלו</span><button data-a="photo">החלפת תמונה</button></div>
+      <div class="cutrow"><div class="cutprev">${ED.cutBusy?"…":ED.cut?`<img src="${ED.cut}" alt="">`:"—"}</div>
+        <div style="flex:1;font-size:13px;line-height:1.5">${ED.cutBusy?"מסירה את הרקע…":ED.cut?"<b>בלי רקע</b> — כך הבגד יופיע בתצוגת הבגדים":"לא הצלחתי להסיר את הרקע. בתצוגת הבגדים תוצג התמונה כמו שהיא. כדאי לצלם על רקע חלק."}</div>
+        ${ED.cut&&!ED.cutBusy?`<button class="sw ${ED.useCut!==false?"on":""}" data-a="useCut" aria-label="להשתמש בתמונה בלי רקע"></button>`:""}</div>`
       : `<button class="photo-box" data-a="photo">📷 צילום או בחירת תמונה</button>`}
     <label class="f">קטגוריה</label><div class="chips">${CAT_ORDER.map(c=>`<button class="chip ${ED.cat===c?"on":""}" data-a="edCat" data-v="${c}">${CATS[c].name}</button>`).join("")}</div>
     <label class="f">סוג</label><div class="chips">${Object.entries(types).map(([k,n])=>`<button class="chip ${ED.type===k?"on":""}" data-a="edType" data-v="${k}">${n}</button>`).join("")}</div>
@@ -468,6 +500,53 @@ function drawEditor(){
     <button class="btn ghost" data-a="closeSheet">ביטול</button>
   </div></div>`;
   const n=$("#edName"); if(n) n.oninput=()=>{ED.name=n.value; ED.autoName=false;};
+}
+// הסרת רקע במכשיר: מילוי מהשוליים של כל מה שדומה לצבע הרקע, וחיתוך לגבולות הבגד
+function makeCutout(src){
+  return new Promise(res=>{
+    const img=new Image();
+    img.onload=()=>{
+      const W=img.naturalWidth,H=img.naturalHeight, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+      const x=cv.getContext("2d"); x.drawImage(img,0,0); const id=x.getImageData(0,0,W,H), d=id.data;
+      const border=[[],[],[]];
+      const push=(i,j)=>{const o=(j*W+i)*4; border[0].push(d[o]);border[1].push(d[o+1]);border[2].push(d[o+2]);};
+      for(let i=0;i<W;i++){push(i,0);push(i,H-1);} for(let j=0;j<H;j++){push(0,j);push(W-1,j);}
+      const bg=border.map(a=>{a.sort((u,v)=>u-v);return a[a.length>>1];});
+      const dist=(o,c)=>Math.hypot(d[o]-c[0],d[o+1]-c[1],d[o+2]-c[2]);
+      const N=W*H, q=new Int32Array(N);
+      // סף לפי כמה הרקע אחיד; אם הבגד "נבלע" ברקע מנסים שוב בסף נמוך יותר
+      const bd=[]; for(let i=0;i<border[0].length;i+=3) bd.push(Math.hypot(border[0][i]-bg[0],border[1][i]-bg[1],border[2][i]-bg[2]));
+      bd.sort((u,v)=>u-v); const spread=bd[Math.floor(bd.length*.9)]||0;
+      const base=Math.max(16,Math.min(42,spread*1.6+10));
+      let bgMask, kept=0, x0, y0, x1, y1;
+      for(const [TOL,smooth] of [[base,true],[base*.65,false],[12,false]]){
+        bgMask=new Uint8Array(N); let qh=0,qt=0;
+        const tryAdd=(p,from)=>{ if(bgMask[p]) return; const o=p*4, db=dist(o,bg);
+          let ok=db<TOL;
+          if(!ok && smooth && from>=0 && db<TOL*1.4){ const f=from*4; ok=Math.hypot(d[o]-d[f],d[o+1]-d[f+1],d[o+2]-d[f+2])<6; }
+          if(ok){bgMask[p]=1;q[qt++]=p;} };
+        for(let i=0;i<W;i++){tryAdd(i,-1);tryAdd((H-1)*W+i,-1);} for(let j=0;j<H;j++){tryAdd(j*W,-1);tryAdd(j*W+W-1,-1);}
+        while(qh<qt){ const p=q[qh++], i=p%W, j=(p/W)|0;
+          if(i>0)tryAdd(p-1,p); if(i<W-1)tryAdd(p+1,p); if(j>0)tryAdd(p-W,p); if(j<H-1)tryAdd(p+W,p); }
+        kept=N-qt; if(kept/N>=0.06) break;
+      }
+      x0=W;y0=H;x1=0;y1=0;
+      for(let p=0;p<N;p++){ const i=p%W,j=(p/W)|0;
+        if(bgMask[p]){ d[p*4+3]=0; continue; }
+        if(i<x0)x0=i; if(i>x1)x1=i; if(j<y0)y0=j; if(j>y1)y1=j;
+        const edge=(i>0&&bgMask[p-1])||(i<W-1&&bgMask[p+1])||(j>0&&bgMask[p-W])||(j<H-1&&bgMask[p+W]);
+        if(edge) d[p*4+3]=150;
+      }
+      const r=kept/N;
+      if(r<0.06||r>0.93){ res(null); return; }
+      x.putImageData(id,0,0);
+      const pad=2; x0=Math.max(0,x0-pad); y0=Math.max(0,y0-pad); x1=Math.min(W-1,x1+pad); y1=Math.min(H-1,y1+pad);
+      const out=document.createElement("canvas"); out.width=x1-x0+1; out.height=y1-y0+1;
+      out.getContext("2d").drawImage(cv,x0,y0,out.width,out.height,0,0,out.width,out.height);
+      res(out.toDataURL("image/png"));
+    };
+    img.onerror=()=>res(null); img.src=src;
+  });
 }
 // הקטנת תמונה וזיהוי הצבע העיקרי (בלי שרת, הכל במכשיר)
 function processPhoto(file){
@@ -585,9 +664,12 @@ document.addEventListener("click", async e=>{
     case "pick": pickColor(e); break;
     case "edCat": ED.cat=v; ED.type=Object.keys(CATS[v].types)[0]; drawEditor(); break;
     case "edType": ED.type=v; drawEditor(); break;
+    case "useCut": ED.useCut = ED.useCut===false; drawEditor(); break;
+    case "viewMode": S.view=v; save("view"); render(); break;
     case "edColor": ED.color=v; drawEditor(); break;
     case "edSave":{
-      const it={id:ED.id,cat:ED.cat,type:ED.type,color:ED.color,name:(ED.name||autoName()).trim(),photo:ED.photo};
+      const it={id:ED.id,cat:ED.cat,type:ED.type,color:ED.color,name:(ED.name||autoName()).trim(),photo:ED.photo,
+        cut: ED.photo ? ED.cut : null, useCut: ED.useCut!==false};
       const k=S.items.findIndex(i=>i.id===it.id);
       if(k>=0) S.items[k]=it; else S.items.push(it);
       await save("items"); ED=null; drawEditor(); toast("נשמר בארון"); render(); break; }
@@ -603,7 +685,8 @@ document.addEventListener("click", async e=>{
 document.addEventListener("input", e=>{ if(e.target.dataset.a==="edPick"){ ED.color=e.target.value; drawEditor(); } });
 $("#photoIn").addEventListener("change", async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f||!ED) return;
-  try{ const r=await processPhoto(f); ED.photo=r.photo; ED.color=r.color; ED.mark=null; drawEditor(); }
+  try{ const r=await processPhoto(f); ED.photo=r.photo; ED.color=r.color; ED.mark=null; ED.cut=null; ED.useCut=true; ED.cutBusy=true; drawEditor();
+    const cut=await makeCutout(r.photo); if(ED && ED.photo===r.photo){ ED.cut=cut; ED.cutBusy=false; drawEditor(); } }
   catch(err){ toast("לא הצלחתי לקרוא את התמונה"); }
 });
 $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importBackup(f); });
@@ -617,9 +700,13 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
     S.looks = await DB.get("looks") || [];
     S.current = await DB.get("current") || {};
     const cold = await DB.get("cold"); if(typeof cold==="boolean") S.cold=cold;
+    S.view = await DB.get("view") || "avatar";
     if(!items) await save("items","avatar");
   }catch(e){ S.items=seed(); toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
   render();
+  // פריטים שצולמו לפני שהייתה הסרת רקע: מכינים להם גרסה בלי רקע ברקע
+  (async()=>{ let ch=false; for(const it of S.items){ if(it.photo && it.cut===undefined){ it.cut=await makeCutout(it.photo); ch=true; } }
+    if(ch){ await save("items"); if(S.tab==="look") render(); } })();
   // עבודה בלי אינטרנט כשהאפליקציה מותקנת במסך הבית
   if(!NATIVE && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
