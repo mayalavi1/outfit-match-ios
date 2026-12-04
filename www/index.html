@@ -120,6 +120,16 @@ body.look{overflow:hidden}
 .looks .tile{position:relative;cursor:pointer}
 .looks .del{position:absolute;top:5px;left:5px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--muted);font-size:14px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 
+/* פריסה */
+.stage.flatmode{grid-template-columns:54% 1fr}
+.flatpanel{background:#ece4da;border-radius:22px;min-height:0;overflow:hidden;border:1px solid var(--line)}
+.flatlay{display:grid;grid-template-columns:60% 1fr;gap:4px;height:100%;padding:8px}
+.fcol{display:flex;flex-direction:column;gap:6px;min-height:0}
+.fitem{min-height:0;border:0;background:none;padding:2px;display:flex;align-items:center;justify-content:center;font:inherit;font-size:12px;color:var(--muted)}
+.fitem img,.fitem svg{max-width:100%;max-height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 4px rgba(60,40,20,.18))}
+.fitem img.raw{border-radius:8px}
+.fitem.ph{border:1.5px dashed #cdbfae;border-radius:12px;min-height:34px}
+.vt button{padding:4px 7px}
 /* תצוגת בגדים אמיתיים */
 .vt{position:absolute;top:8px;left:8px;display:flex;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:11px;padding:2px;z-index:5}
 .vt button{border:0;background:none;font:inherit;font-size:12px;padding:4px 9px;border-radius:9px;color:var(--muted)}
@@ -153,9 +163,12 @@ const CATS = {
   top:{name:"חלק עליון", types:{tee:"טישרט", turtleneck:"גולף", shirt:"חולצה מכופתרת", sweater:"סוודר", dress:"שמלה"}},
   bottom:{name:"חלק תחתון", types:{straight:"מכנס ישר", wide:"מכנס רחב", balloon:"מכנס בלון", jeans:"ג׳ינס", skirt:"חצאית"}},
   outer:{name:"עליונית", types:{blazer:"בלייזר", jacket:"ז׳קט"}},
-  shoes:{name:"נעליים", types:{boots:"מגפונים", loafers:"לופרס", sneakers:"סניקרס"}}
+  shoes:{name:"נעליים", types:{boots:"מגפונים", loafers:"לופרס", sneakers:"סניקרס"}},
+  acc:{name:"אקססוריז", types:{bag:"תיק צד", shoulderbag:"תיק כתף", scarf:"צעיף", earrings:"עגילים", necklace:"שרשרת", hat:"כובע"}}
 };
-const CAT_ORDER = ["outer","top","bottom","shoes"];
+const CAT_ORDER = ["outer","top","bottom","shoes","acc"];
+const MAIN = ["outer","top","bottom","shoes"];
+const accGroup = t => (t==="bag"||t==="shoulderbag") ? "bag" : t;
 const PALETTE = [["שחור","#1c1c1c"],["לבן","#f7f5f0"],["שמנת","#ece3d0"],["בז׳","#cdb89e"],["קאמל","#b8875a"],["קוניאק","#8a5a32"],
   ["חום כהה","#3a2a20"],["אפור","#9a9a9a"],["אפור כהה","#4a4a4a"],["נייבי","#1f2a44"],["ג׳ינס בהיר","#7f9cc0"],["כחול","#3b5bdb"],
   ["תכלת","#a9cbe8"],["זית","#6b6b3a"],["ירוק","#2f7d4f"],["בורדו","#6d1f2c"],["אדום","#c0392b"],["ורוד","#e8a0b4"],["צהוב","#e0b43c"]];
@@ -187,7 +200,10 @@ const seed = () => [
   {cat:"bottom",type:"wide",color:"#3a2a20",name:"מכנס רחב חום"},
   {cat:"bottom",type:"straight",color:"#1c1c1c",name:"מכנס שחור ישר"},
   {cat:"shoes",type:"boots",color:"#8a5a32",name:"מגפונים קוניאק"},
-  {cat:"shoes",type:"boots",color:"#1c1c1c",name:"מגפונים שחורים"}
+  {cat:"shoes",type:"boots",color:"#1c1c1c",name:"מגפונים שחורים"},
+  {cat:"acc",type:"bag",color:"#8a5a32",name:"תיק צד קוניאק"},
+  {cat:"acc",type:"scarf",color:"#b8875a",name:"צעיף קאמל"},
+  {cat:"acc",type:"earrings",color:"#c9a24a",name:"עגילי זהב"}
 ].map(i=>({...i,id:uid(),photo:null,demo:true}));
 
 /* ---------- צבעים ---------- */
@@ -303,10 +319,25 @@ function avatarSVG(look, av, opts={}){
     }
     s+=`<circle cx="203" cy="205" r="3" fill="${shade(oc,.35)}"/><circle cx="203" cy="245" r="3" fill="${shade(oc,.35)}"/>`;
   }
+  // אקססוריז על הגוף
+  const accs=look.acc||[];
+  for(const a of accs){ const c=a.color, cD=shade(c,.72);
+    if(a.type==="necklace") s+=`<path d="M174 112 Q190 136 206 112" fill="none" stroke="${c}" stroke-width="1.8"/><circle cx="190" cy="125" r="2.8" fill="${c}"/>`;
+    if(a.type==="scarf") s+=`<path d="M196 114 L208 110 L213 212 L198 214 Z" fill="${shade(c,.92)}"/><path d="M178 116 L190 120 L186 198 L173 196 Z" fill="${c}"/>
+      <path d="M169 100 Q190 120 211 100 L213 115 Q190 134 167 115 Z" fill="${c}"/><path d="M171 108 Q190 126 209 108" fill="none" stroke="${cD}" stroke-width=".8"/>
+      <path d="M175 198 V206 M179 198 V207 M183 199 V207 M200 215 V223 M204 214 V222 M208 214 V222" stroke="${cD}" stroke-width="1.2"/>`;
+    if(a.type==="bag") s+=`<path d="M150 122 L238 236" stroke="${cD}" stroke-width="2.2"/><rect x="222" y="232" width="42" height="34" rx="5" fill="${c}"/><path d="M222 238 L243 254 L264 238" fill="none" stroke="${cD}" stroke-width="1.2"/>`;
+    if(a.type==="shoulderbag") s+=`<path d="M232 122 Q254 172 249 226" fill="none" stroke="${cD}" stroke-width="2.2"/><path d="M234 224 L268 224 L274 264 L228 264 Z" fill="${c}"/><path d="M234 233 L268 233" stroke="${cD}" stroke-width="1"/>`;
+  }
   // מבנה גוף: הרחבה של פלג הגוף העליון והתחתון בנפרד
   const bd=BODY.find(b=>b[0]===av.body)||BODY[1], sU=bd[2], sL=bd[3];
   const g=(k,c)=> k===1||!c ? c : `<g transform="translate(190 0) scale(${k} 1) translate(-190 0)">${c}</g>`;
   s = s.slice(0,A0)+g(sU,s.slice(A0,A1))+g(sL,s.slice(A1,L1))+g(sU,s.slice(L1,T1))+g(sL,s.slice(T1,B1))+g(sU,s.slice(B1));
+  // אקססוריז על הראש
+  for(const a of accs){ const c=a.color;
+    if(a.type==="earrings") s+=`<circle cx="168.5" cy="86" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="211.5" cy="86" r="4" fill="none" stroke="${c}" stroke-width="2"/>`;
+    if(a.type==="hat") s+=`<path d="M166 58 Q166 27 190 26 Q214 27 214 58 Z" fill="${c}"/><rect x="163" y="51" width="54" height="12" rx="5" fill="${shade(c,.85)}"/><circle cx="190" cy="24" r="6" fill="${shade(c,.95)}"/>`;
+  }
   return s+`</svg>`;
 }
 // סמל קטן של פריט (כשאין צילום)
@@ -324,6 +355,12 @@ function itemIcon(it){
     shoes: it.type==="boots" ? `<path d="M30 30 L52 30 L52 74 L82 74 Q84 84 78 86 L26 86 Q24 60 30 30 Z" fill="${c}" stroke="#0002"/>`
           : `<path d="M20 60 Q40 52 60 56 Q78 60 84 72 L84 80 L18 80 Z" fill="${c}" stroke="#0002"/>`
   };
+  if(it.cat==="acc"){ const t=it.type, k=`fill="${c}" stroke="#0002"`;
+    paths.acc = t==="bag"||t==="shoulderbag" ? `<path d="M32 42 Q50 ${t==="bag"?4:14} 68 42" fill="none" stroke="${shade(c,.75)}" stroke-width="4"/><rect x="20" y="40" width="60" height="44" rx="7" ${k}/>`
+      : t==="scarf" ? `<path d="M16 26 Q50 50 84 26 L84 40 Q50 64 16 40 Z" ${k}/><path d="M56 46 L72 44 L76 90 L60 92 Z" ${k}/>`
+      : t==="earrings" ? `<circle cx="34" cy="50" r="13" fill="none" stroke="${c}" stroke-width="7"/><circle cx="66" cy="50" r="13" fill="none" stroke="${c}" stroke-width="7"/>`
+      : t==="necklace" ? `<path d="M20 24 Q50 86 80 24" fill="none" stroke="${c}" stroke-width="5"/><circle cx="50" cy="62" r="8" ${k}/>`
+      : `<path d="M18 70 Q18 18 50 16 Q82 18 82 70 Z" ${k}/><rect x="14" y="62" width="72" height="16" rx="6" fill="${shade(c,.85)}"/>`; }
   return `<svg viewBox="0 0 100 100">${paths[it.cat]}</svg>`;
 }
 
@@ -355,8 +392,22 @@ function suggest(){
     if(!same && v>bs){bs=v;best=l;}
   }
   if(!best){ toast("לא מצאתי שילוב אחר"); return; }
-  S.current={top:best.top.id,bottom:best.bottom?best.bottom.id:null,shoes:best.shoes.id,outer:best.outer?best.outer.id:null};
+  S.current={top:best.top.id,bottom:best.bottom?best.bottom.id:null,shoes:best.shoes.id,outer:best.outer?best.outer.id:null,acc:pickAcc(best)};
   save("current"); render();
+}
+
+function pickAcc(l){
+  const accs=S.items.filter(i=>i.cat==="acc"), out=[], rnd=a=>a[Math.floor(Math.random()*a.length)];
+  const bags=accs.filter(a=>accGroup(a.type)==="bag");
+  if(bags.length){ // תיק בגוון קרוב לנעליים, עדיף ניטרלי
+    const sc=b=>Math.abs(lum(b.color)-lum(l.shoes.color))+(isNeutral(b)?0:.25)+Math.random()*.2;
+    out.push(bags.sort((a,b)=>sc(a)-sc(b))[0].id); }
+  const scarves=accs.filter(a=>a.type==="scarf");
+  if(S.cold && scarves.length) out.push(rnd(scarves).id);
+  const ear=accs.filter(a=>a.type==="earrings"); if(ear.length && Math.random()<.65) out.push(rnd(ear).id);
+  const neck=accs.filter(a=>a.type==="necklace"); if(neck.length && !out.some(id=>itemById(id).type==="scarf") && Math.random()<.45) out.push(rnd(neck).id);
+  const hats=accs.filter(a=>a.type==="hat"); if(S.cold && hats.length && Math.random()<.3) out.push(rnd(hats).id);
+  return out;
 }
 
 /* ---------- עזרי ממשק ---------- */
@@ -364,7 +415,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2200); }
 const itemById = id => S.items.find(i=>i.id===id)||null;
-function currentLook(){ const l={}; for(const c of CAT_ORDER) l[c]=itemById(S.current[c]); return l; }
+function lookOf(cur){ const l={}; for(const c of MAIN) l[c]=itemById(cur[c]); l.acc=(cur.acc||[]).map(itemById).filter(Boolean); return l; }
+function currentLook(){ return lookOf(S.current); }
 const isDressOn = () => { const t=itemById(S.current.top); return !!(t && t.type==="dress"); };
 function ensureCurrent(){
   for(const c of ["top","bottom","shoes"]){
@@ -372,6 +424,7 @@ function ensureCurrent(){
     if(!itemById(S.current[c])){ const f=S.items.find(i=>i.cat===c && !(c==="top"&&i.type==="dress")) || S.items.find(i=>i.cat===c); S.current[c]=f?f.id:null; }
   }
   if(S.current.outer && !itemById(S.current.outer)) S.current.outer=null;
+  S.current.acc=(S.current.acc||[]).filter(id=>itemById(id));
 }
 
 /* ---------- מסכים ---------- */
@@ -393,12 +446,30 @@ function clothesHTML(l){
   h+=z(l.shoes, skirt||dress?80:87, 10, 52, 1);
   if(l.outer){ h+=z(l.outer, 6, dress?50:40, 90, 2); h+=z(l.top, 10, dress?58:33, 46, 3); }
   else h+=z(l.top, 7, dress?62:37, 80, 3);
+  (l.acc||[]).slice(0,3).forEach((a,i)=>{ h+=`<div class="z" style="top:${34+i*18}%;height:15%;left:2%;width:24%;z-index:4">${pic(a)}</div>`; });
   if(![l.top,l.bottom,l.outer,l.shoes].some(Boolean)) h+=`<div class="z empty-z" style="inset:0">אין פריטים בלוק</div>`;
   return h+`</div>`;
+}
+function flatHTML(l){
+  const dress=!!(l.top&&l.top.type==="dress");
+  const pic=it=> (it.cut && it.useCut!==false) ? `<img src="${it.cut}" alt="">` : it.photo ? `<img class="raw" src="${it.photo}" alt="">` : itemIcon(it);
+  const cell=(c,it,f)=> `<button class="fitem ${it?"":"ph"}" style="flex:${f}" data-a="picker" data-c="${c}">${it?pic(it):"＋ "+CATS[c].name}</button>`;
+  let a=``;
+  if(l.outer) a+=cell("outer",l.outer,1.3);
+  a+=cell("top",l.top, dress?1.8:1);
+  if(!dress) a+=cell("bottom",l.bottom,1.5);
+  a+=cell("shoes",l.shoes,.6);
+  let b=(l.acc||[]).map(x=>cell("acc",x,1)).join("");
+  b+=`<button class="fitem ph" style="flex:${l.acc&&l.acc.length?.5:1}" data-a="picker" data-c="acc">＋ אקססוריז</button>`;
+  return `<div class="flatlay"><div class="fcol">${a}</div><div class="fcol">${b}</div></div>`;
 }
 function viewLook(){
   ensureCurrent(); const l=currentLook(), dress=isDressOn();
   const slots=CAT_ORDER.map(c=>{
+    if(c==="acc"){ const a=l.acc, n=S.items.filter(i=>i.cat==="acc").length;
+      return `<div class="pslot"><div class="lbl">${CATS.acc.name}${a.length>1?` · ${a.length}`:""}</div>
+        <button class="pick" data-a="picker" data-c="acc"><span class="thumb">${a.length?thumbOf(a[0]):"＋"}</span>
+        <span class="nm ${a.length?"":"mut"}">${a.length?a.map(x=>esc(x.name)).join(", "):n?"בלי אקססוריז":"אין פריטים"}</span></button></div>`; }
     const it=l[c], locked = c==="bottom" && dress, n=S.items.filter(i=>i.cat===c).length;
     const label = locked ? "🔒 נבחרה שמלה" : it ? esc(it.name) : c==="outer" ? "בלי עליונית" : n ? "בחירה" : "אין פריטים";
     return `<div class="pslot ${locked?"locked":""}"><div class="lbl">${CATS[c].name}</div>
@@ -408,10 +479,11 @@ function viewLook(){
     </div>`;
   }).join("");
   const flakes = S.cold ? [[8,14],[86,10],[14,52],[80,46],[10,84],[84,82]].map(([x,y],i)=>`<span class="flake" style="left:${x}%;top:${y}%;font-size:${12+(i%3)*4}px">❄</span>`).join("")+`<span class="badge">❄️ קר היום</span>` : "";
-  return `<div class="stage"><div class="slots">${slots}</div>
+  const V=S.view||"avatar", vb=(k,n)=>`<button class="${V===k?"on":""}" data-a="viewMode" data-v="${k}">${n}</button>`;
+  return `<div class="stage ${V==="flat"?"flatmode":""}">${V==="flat"?`<div class="flatpanel">${flatHTML(l)}</div>`:`<div class="slots">${slots}</div>`}
     <div class="figure ${S.cold?"cold":""}">${flakes}
-      <div class="vt"><button class="${S.view!=="clothes"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${S.view==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים</button></div>
-      ${S.view==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div></div>
+      <div class="vt">${vb("avatar","דמות")}${vb("clothes","בגדים")}${vb("flat","פריסה")}</div>
+      ${V==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div></div>
     <div class="actions">
       <button class="act-cold ${S.cold?"on":""}" data-a="cold" aria-pressed="${S.cold}"><span class="i">❄️</span>קר</button>
       <button class="act-main" data-a="suggest">✨ הציעי לי לוק</button>
@@ -436,7 +508,7 @@ function viewSaved(){
     <button class="btn" data-a="saveLook">⭐ שמירת הלוק הנוכחי</button></div></div>`;
   if(!S.looks.length) return h+`<div class="empty">עוד אין לוקים שמורים.</div>`;
   h+=`<h2>לוקים שמורים<small>${S.looks.length}</small></h2><div class="looks">`+S.looks.map(lk=>{
-    const l={}; for(const c of CAT_ORDER) l[c]=itemById(lk[c]);
+    const l=lookOf(lk);
     const d=new Date(lk.at);
     return `<div class="tile" data-a="loadLook" data-v="${lk.id}">${avatarSVG(l,S.avatar)}<div class="t">${d.getDate()}.${d.getMonth()+1}</div>
       <button class="del" data-a="delLook" data-v="${lk.id}" aria-label="מחיקה">✕</button></div>`;
@@ -458,6 +530,7 @@ function viewMe(){
 
 /* ---------- בחירת פריט מתוך הארון ---------- */
 function openPicker(c){
+  if(c==="acc") return openAccPicker();
   const its=S.items.filter(i=>i.cat===c), cur=S.current[c]||null;
   let h=`<div class="sheet-bg" data-a="closePicker"><div class="sheet" data-stop="1"><h3>${CATS[c].name}</h3><div class="grid">`;
   if(c==="outer") h+=`<button class="tile ptile ${cur?"":"on"}" data-a="pickItem" data-c="outer" data-v=""><div class="ph" style="font-size:26px;color:var(--muted)">—</div><div class="t">בלי</div></button>`;
@@ -465,6 +538,14 @@ function openPicker(c){
   h+=`<button class="tile add" data-a="add" data-c="${c}"><div class="ph">＋</div><div class="t">פריט חדש</div></button></div>
     <button class="btn ghost" data-a="closePicker" style="margin-top:10px">סגירה</button></div></div>`;
   $("#sheet").innerHTML=h;
+}
+function openAccPicker(){
+  const its=S.items.filter(i=>i.cat==="acc"), cur=S.current.acc||[];
+  $("#sheet").innerHTML=`<div class="sheet-bg" data-a="closePicker"><div class="sheet" data-stop="1"><h3>אקססוריז</h3>
+    <p class="note" style="margin:-6px 0 10px">אפשר לבחור כמה. תיק אחד בכל פעם.</p><div class="grid">`+
+    its.map(i=>`<button class="tile ptile ${cur.includes(i.id)?"on":""}" data-a="toggleAcc" data-v="${i.id}"><div class="ph">${thumbOf(i)}</div><div class="t">${esc(i.name)}</div></button>`).join("")+
+    `<button class="tile add" data-a="add" data-c="acc"><div class="ph">＋</div><div class="t">פריט חדש</div></button></div>
+    <button class="btn" data-a="closePicker" style="margin-top:12px">סיום</button></div></div>`;
 }
 function closePicker(){ $("#sheet").innerHTML=""; }
 
@@ -639,6 +720,9 @@ document.addEventListener("click", async e=>{
     case "cold": S.cold=!S.cold; save("cold"); render(); break;
     case "suggest": suggest(); break;
     case "picker": openPicker(el.dataset.c); break;
+    case "toggleAcc":{ const it=itemById(v); let a=(S.current.acc||[]).slice();
+      if(a.includes(v)) a=a.filter(x=>x!==v); else { a=a.filter(x=>{const o=itemById(x); return o && accGroup(o.type)!==accGroup(it.type);}); a.push(v); }
+      S.current.acc=a; save("current"); render(); openAccPicker(); break; }
     case "pickItem":{ const c=el.dataset.c; S.current[c]=v||null; if(c==="top"&&isDressOn()) S.current.bottom=null; save("current"); closePicker(); render(); break; }
     case "closePicker": if(e.target===el || el.tagName==="BUTTON") closePicker(); break;
     case "delLook":{ if(!confirm("למחוק את הלוק השמור?")) return; S.looks=S.looks.filter(l=>l.id!==v); await save("looks"); render(); break; }
@@ -650,9 +734,10 @@ document.addEventListener("click", async e=>{
       S.current[c]=list[k]; if(c==="top"&&isDressOn()) S.current.bottom=null; save("current"); render(); break; }
     case "saveLook":{
       ensureCurrent(); const c=S.current;
-      if(S.looks.some(l=>l.top===c.top&&(l.bottom||null)===(c.bottom||null)&&l.shoes===c.shoes&&(l.outer||null)===(c.outer||null))){ toast("הלוק הזה כבר שמור"); return; }
-      S.looks.unshift({id:uid(),at:Date.now(),...c}); await save("looks"); toast("הלוק נשמר ⭐"); if(S.tab==="saved") render(); break; }
-    case "loadLook":{ const lk=S.looks.find(l=>l.id===v); if(lk){ S.current={top:lk.top,bottom:lk.bottom||null,shoes:lk.shoes,outer:lk.outer||null}; save("current"); S.tab="look"; render(); } break; }
+      const ak=x=>(x||[]).slice().sort().join(",");
+      if(S.looks.some(l=>l.top===c.top&&(l.bottom||null)===(c.bottom||null)&&l.shoes===c.shoes&&(l.outer||null)===(c.outer||null)&&ak(l.acc)===ak(c.acc))){ toast("הלוק הזה כבר שמור"); return; }
+      S.looks.unshift({id:uid(),at:Date.now(),...c,acc:[...(c.acc||[])]}); await save("looks"); toast("הלוק נשמר ⭐"); if(S.tab==="saved") render(); break; }
+    case "loadLook":{ const lk=S.looks.find(l=>l.id===v); if(lk){ S.current={top:lk.top,bottom:lk.bottom||null,shoes:lk.shoes,outer:lk.outer||null,acc:[...(lk.acc||[])]}; save("current"); S.tab="look"; render(); } break; }
     case "hair": S.avatar.hair=v; save("avatar"); render(); break;
     case "hairLen": S.avatar.hairLen=v; save("avatar"); render(); break;
     case "skin": S.avatar.skin=v; save("avatar"); render(); break;
@@ -676,7 +761,8 @@ document.addEventListener("click", async e=>{
     case "edDel":{
       if(!confirm("למחוק את הפריט מהארון?")) return;
       S.items=S.items.filter(i=>i.id!==ED.id);
-      for(const c of CAT_ORDER) if(S.current[c]===ED.id) S.current[c]=null;
+      for(const c of MAIN) if(S.current[c]===ED.id) S.current[c]=null;
+      S.current.acc=(S.current.acc||[]).filter(x=>x!==ED.id);
       await save("items","current"); ED=null; drawEditor(); toast("הפריט נמחק"); render(); break; }
     case "export": exportBackup(); break;
     case "import": $("#importIn").click(); break;
