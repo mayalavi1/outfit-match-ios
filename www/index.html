@@ -316,9 +316,11 @@ function avatarSVG(look, av, opts={}){
   if(av.face){
     // הפנים שלך מתמונה, חתוכות לאליפסה
     const fid="fc"+Math.random().toString(36).slice(2,8);
-    s+=`<defs><clipPath id="${fid}"><ellipse cx="190" cy="67" rx="22" ry="29"/></clipPath></defs>`;
-    s+=`<image href="${av.face}" x="168" y="38" width="44" height="58" preserveAspectRatio="xMidYMid slice" clip-path="url(#${fid})"/>`;
-    s+=`<ellipse cx="190" cy="67" rx="22" ry="29" fill="none" stroke="${hairD}" stroke-width=".6" opacity=".5"/>`;
+    // צורת פנים מצוירת מתחת, והתמונה נמזגת לתוכה עם קצוות רכים
+    s+=`<path d="M169 66 Q169 42 190 42 Q211 42 211 66 Q211 86 198 94 Q190 99 182 94 Q169 86 169 66 Z" fill="${skin}"/>`;
+    s+=`<defs><radialGradient id="${fid}g" cx="50%" cy="48%" r="50%"><stop offset="74%" stop-color="#fff"/><stop offset="100%" stop-color="#000"/></radialGradient>
+      <mask id="${fid}" maskContentUnits="userSpaceOnUse"><path d="M169 66 Q169 42 190 42 Q211 42 211 66 Q211 86 198 94 Q190 99 182 94 Q169 86 169 66 Z" fill="url(#${fid}g)"/></mask></defs>`;
+    s+=`<image href="${av.face}" x="168" y="40" width="44" height="58" preserveAspectRatio="xMidYMid slice" mask="url(#${fid})"/>`;
   } else {
     s+=`<path d="M169 66 Q169 42 190 42 Q211 42 211 66 Q211 86 198 94 Q190 99 182 94 Q169 86 169 66 Z" fill="${skin}"/>`;
     s+=`<ellipse cx="179" cy="78" rx="4.5" ry="2.6" fill="#e0847a" opacity=".18"/><ellipse cx="201" cy="78" rx="4.5" ry="2.6" fill="#e0847a" opacity=".18"/>`;
@@ -329,7 +331,7 @@ function avatarSVG(look, av, opts={}){
     s+=`<path d="M184.5 84 Q187.5 82.4 190 83.4 Q192.5 82.4 195.5 84 Q190 88 184.5 84 Z" fill="#b8665b"/>`;
   }
   // שיער מלפנים: שביל בצד ופוני שנופל על הלחי
-  if(!av.face) s+=`<path d="M168 64 Q166 38 192 37 Q214 39 214 64 Q206 47 192 47 Q181 50 176 60 Q172 59 168 64 Z" fill="${hair}"/>`;
+  s+=`<path d="M168 64 Q166 38 192 37 Q214 39 214 64 Q206 47 192 47 Q181 50 176 60 Q172 59 168 64 Z" fill="${hair}"/>`;
   if(!av.face) s+= av.hairLen==="long" ? `<path d="M178 48 Q186 44 196 45" fill="none" stroke="${hairL}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>` : "";
   const A0=s.length;
   // ידיים
@@ -808,7 +810,7 @@ function openFaceCrop(url){
     const W=240,H=300; const base=Math.max(W/img.width,H/img.height);
     FC={img,url,W,H,base,z:1,x:0,y:0};
     $("#sheet").innerHTML=`<div class="sheet-bg"><div class="sheet" data-stop="1"><h3>הפנים שלי</h3>
-      <p class="note" style="margin:-6px 0 10px">גררי והגדילי כך שהפנים ימלאו את האליפסה — מהשיער שמעל המצח ועד הסנטר.</p>
+      <p class="note" style="margin:-6px 0 10px">גררי והגדילי כך שרק הפנים ימלאו את האליפסה: מתחילת המצח ועד הסנטר, בלי שיער ובלי רקע בצדדים.</p>
       <div class="crop" id="crop" style="width:${W}px;height:${H}px"><img id="cropImg" src="${url}" alt=""><div class="oval"></div></div>
       <input type="range" id="cropZ" min="1" max="12" step="0.01" value="1" style="width:100%;margin:12px 0">
       <button class="btn" data-a="faceSave">שמירה</button><button class="btn ghost" data-a="faceCancel">ביטול</button></div></div>`;
@@ -823,6 +825,10 @@ function openFaceCrop(url){
 }
 function drawCrop(){
   const k=FC.base*FC.z, w=FC.img.width*k, h=FC.img.height*k;
+  // לא לאפשר שטח ריק בתוך האליפסה
+  const ow=FC.W*.8, oh=FC.H*.86, ox=(FC.W-ow)/2, oy=(FC.H-oh)/2;
+  const minX=ox+ow-(FC.W-w)/2-w, maxX=ox-(FC.W-w)/2, minY=oy+oh-(FC.H-h)/2-h, maxY=oy-(FC.H-h)/2;
+  FC.x=Math.min(maxX,Math.max(minX,FC.x)); FC.y=Math.min(maxY,Math.max(minY,FC.y));
   const i=$("#cropImg"); i.style.width=w+"px"; i.style.height=h+"px";
   i.style.left=((FC.W-w)/2+FC.x)+"px"; i.style.top=((FC.H-h)/2+FC.y)+"px";
 }
@@ -832,6 +838,7 @@ function saveFace(){
   const ow=FC.W*.8, oh=FC.H*.86, ox=(FC.W-ow)/2, oy=(FC.H-oh)/2;
   const cv=document.createElement("canvas"); cv.width=220; cv.height=290; const x=cv.getContext("2d");
   const sx=cv.width/ow, sy=cv.height/oh;
+  x.fillStyle=S.avatar.skin||"#e8c4a6"; x.fillRect(0,0,cv.width,cv.height);
   x.drawImage(FC.img, (left-ox)*sx, (top-oy)*sy, w*sx, h*sy);
   S.avatar.face=cv.toDataURL("image/jpeg",.85); save("avatar"); FC=null; $("#sheet").innerHTML=""; render(); toast("הפנים נוספו לדמות");
 }
