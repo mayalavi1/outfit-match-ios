@@ -153,6 +153,8 @@ body.look{overflow:hidden}
 .seg button.on{color:var(--text);font-weight:600;border-color:var(--text)}
 .coldchip{font-size:12px;color:#3d5f75;background:rgba(240,246,250,.75);border-radius:20px;padding:3px 10px}
 .ed{flex:1;min-height:0;display:grid;grid-template-columns:40% 1fr;gap:6px;position:relative}
+.ed.solo{grid-template-columns:1fr}
+.ed.solo .stagefig{padding:10px 30px}
 .items{display:flex;flex-direction:column;gap:4px;min-height:0}
 .itm{flex:1;min-height:0;border:0;background:none;padding:0;font:inherit;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:2px}
 .itm .im{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
@@ -488,7 +490,7 @@ function thumbOf(it){ return it.photo?`<img src="${it.photo}" alt="">`:itemIcon(
 function clothesHTML(l){
   const dress=!!(l.top&&l.top.type==="dress"), skirt=!!(l.bottom&&l.bottom.type==="skirt");
   const pic=it=> (it.cut && it.useCut!==false) ? `<img src="${it.cut}" alt="">` : it.photo ? `<img class="raw" src="${it.photo}" alt="">` : itemIcon(it);
-  const z=(it,t,h,w,zi)=> it ? `<div class="z" style="top:${t}%;height:${h}%;left:${(100-w)/2}%;width:${w}%;z-index:${zi}">${pic(it)}</div>` : "";
+  const z=(it,t,h,w,zi)=> it ? `<div class="z" data-a="picker" data-c="${it.cat}" style="top:${t}%;height:${h}%;left:${(100-w)/2}%;width:${w}%;z-index:${zi}">${pic(it)}</div>` : "";
   let h=`<div class="flat">`;
   if(!dress) h+=z(l.bottom, 40, skirt?32:47, 64, 1);
   h+=z(l.shoes, skirt||dress?80:87, 10, 52, 1);
@@ -528,8 +530,8 @@ function viewLook(){
   const snow = S.cold ? `<div class="snow">${[[6,8,14],[30,3,10],[64,10,16],[90,6,12],[16,40,11],[82,34,15],[50,60,10],[8,78,15],[92,72,11],[40,90,13]].map(([x,y,f])=>`<span style="left:${x}%;top:${y}%;font-size:${f}px">❄</span>`).join("")}</div>` : "";
   return `<div class="ed-top"><div class="seg"><button class="${V==="avatar"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${V==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים בשקוף</button></div>
       ${S.cold?`<span class="coldchip">❄ קר היום</span>`:""}</div>
-    <div class="ed"><div class="items">${col}</div>
-      <div class="stagefig">${V==="clothes"?clothesHTML(l)+([l.outer,l.top,l.bottom,l.shoes].some(x=>x&&!x.photo)?`<div class="hint">כאן יופיעו התמונות של הבגדים שלך. לפריטים בלי צילום מוצג סמל.</div>`:""):avatarSVG(l,S.avatar)}</div>${snow}</div>
+    <div class="ed ${V==="clothes"?"solo":""}">${V==="clothes"?"":`<div class="items">${col}</div>`}
+      <div class="stagefig">${V==="clothes"?clothesHTML(l)+([l.outer,l.top,l.bottom,l.shoes].some(x=>x&&!x.photo)?`<div class="hint">הבגדים של הלוק אחד מעל השני, בלי דמות. כשתצלמי את הבגדים שלך יופיעו כאן התמונות שלהם. לחיצה על בגד מחליפה אותו.</div>`:""):avatarSVG(l,S.avatar)}</div>${snow}</div>
     <div class="bar">
       <button class="circ ${S.cold?"on":""}" data-a="cold" aria-label="קר היום" aria-pressed="${S.cold}"><span class="${S.cold?"":"off"}">❄️</span></button>
       <button class="pill" data-a="suggest">הציעי לי לוק ✨</button>
