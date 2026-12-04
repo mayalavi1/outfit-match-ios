@@ -171,7 +171,7 @@ body.look{overflow:hidden}
 .stagefig .flat{position:absolute;inset:0}
 .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .snow span{position:absolute;color:#fff;text-shadow:0 0 3px rgba(90,140,180,.6);opacity:.9}
-.stagefig .hint{position:absolute;bottom:10px;left:10px;right:10px;font-size:11.5px;line-height:1.5;color:#6e5849;text-align:center;background:rgba(255,255,255,.6);border-radius:10px;padding:5px 8px}
+.stagefig .hint{position:absolute;top:10px;left:10px;right:10px;font-size:11.5px;line-height:1.5;color:#6e5849;text-align:center;background:rgba(255,255,255,.6);border-radius:10px;padding:5px 8px}
 .bar{display:flex;gap:10px;align-items:center;height:56px;flex:none}
 .circ{width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,248,240,.55);font-size:20px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
 .circ.on{background:#dcebf5;border-color:#a9cde6}
@@ -492,7 +492,8 @@ function clothesHTML(l){
   let h=`<div class="flat">`;
   if(!dress) h+=z(l.bottom, 40, skirt?32:47, 64, 1);
   h+=z(l.shoes, skirt||dress?80:87, 10, 52, 1);
-  if(l.outer){ h+=z(l.outer, 6, dress?50:40, 90, 2); h+=z(l.top, 10, dress?58:33, 46, 3); }
+  // עליונית פתוחה: החולצה בגודל דומה, במרכז, כאילו מציצה מבין הכנפיים
+  if(l.outer){ h+=z(l.outer, 5, dress?50:40, 96, 2); h+=z(l.top, 9, dress?56:34, 64, 3); }
   else h+=z(l.top, 7, dress?62:37, 80, 3);
   if(![l.top,l.bottom,l.outer,l.shoes].some(Boolean)) h+=`<div class="z empty-z" style="inset:0">אין פריטים בלוק</div>`;
   return h+`</div>`;
