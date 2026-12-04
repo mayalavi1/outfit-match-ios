@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#EFE9E2">
+<meta name="theme-color" content="#E8DCD0">
 <title>הארון שלי</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="הארון שלי">
 <style>
-:root{--bg:#EFE9E2;--card:#FBF8F4;--text:#2f241d;--muted:#8d8076;--line:#e2d9ce;--accent:#5b4130;--accent-bg:#e7ddd1;--danger:#b3261e;
+:root{--bg:#E8DCD0;--card:#F6EEE6;--text:#3a2a20;--muted:#7f6b5d;--line:#d9c8b8;--accent:#4a3022;--accent-bg:#e2d2c2;--danger:#b3261e;
   --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"SF Hebrew","Segoe UI",Arial,sans-serif;font-size:16px}
@@ -21,7 +21,7 @@ header{padding:14px 18px 6px;display:flex;align-items:baseline;justify-content:s
 header h1{margin:0;font-size:22px;font-weight:700}
 header .sub{font-size:13px;color:var(--muted)}
 main{padding:6px 16px 20px}
-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(239,233,226,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(226,212,199,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b);z-index:5}
 nav button{flex:1;background:none;border:0;padding:9px 0 8px;font:inherit;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button .ic{font-size:21px;line-height:1}
@@ -145,34 +145,34 @@ body.look{overflow:hidden}
 .cutprev img{max-width:100%;max-height:100%}
 
 /* ===== עיצוב 2: מסך לוק בסגנון מגזין ===== */
-#view.look{padding:10px 14px 12px;background:linear-gradient(180deg,#EFE9E2 0%,#E6DDD2 100%);transition:background .4s;position:relative}
-#view.look.cold{background:linear-gradient(180deg,#E3ECF2 0%,#EDF1F3 45%,#E9E4DE 100%)}
+#view.look{padding:10px 14px 12px;background:radial-gradient(120% 80% at 70% 30%,#D6C2B2 0%,#C4AD9C 55%,#B39B8A 100%);transition:background .4s;position:relative}
+#view.look.cold{background:radial-gradient(120% 80% at 70% 30%,#D3CCC7 0%,#BDB3AD 55%,#A99D96 100%)}
 .ed-top{display:flex;justify-content:space-between;align-items:center;height:30px;flex:none}
 .seg{display:flex;gap:16px}
-.seg button{border:0;background:none;font:inherit;font-size:14px;color:var(--muted);padding:4px 0;border-bottom:1.5px solid transparent}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:#6e5849;padding:4px 0;border-bottom:1.5px solid transparent}
 .seg button.on{color:var(--text);font-weight:600;border-color:var(--text)}
-.coldchip{font-size:12px;color:#3f6f8f;background:rgba(255,255,255,.65);border-radius:20px;padding:3px 10px}
+.coldchip{font-size:12px;color:#3d5f75;background:rgba(240,246,250,.75);border-radius:20px;padding:3px 10px}
 .ed{flex:1;min-height:0;display:grid;grid-template-columns:40% 1fr;gap:6px;position:relative}
 .items{display:flex;flex-direction:column;gap:4px;min-height:0}
 .itm{flex:1;min-height:0;border:0;background:none;padding:0;font:inherit;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:2px}
 .itm .im{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
-.itm .im img,.itm .im svg{max-width:92%;max-height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(60,40,20,.16))}
+.itm .im img,.itm .im svg{max-width:92%;max-height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(50,30,18,.28))}
 .itm .im img.raw{border-radius:10px}
-.itm .cap{font-size:11px;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.itm.add .im{color:var(--muted);font-size:13px;border:1px dashed #cbbcaa;border-radius:14px;width:80%}
+.itm .cap{font-size:11px;color:#5e4a3d;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itm.add .im{color:#6e5849;font-size:13px;border:1px dashed rgba(90,60,40,.35);border-radius:14px;width:80%}
 .itm.lock{opacity:.45}
 .accrow{flex:.8;min-height:0;display:flex;gap:4px;align-items:stretch}
 .accrow .itm{flex:1}
 .stagefig{min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
-.stagefig svg{height:100%;width:auto;max-width:100%}
+.stagefig svg{height:100%;width:auto;max-width:100%;filter:drop-shadow(0 10px 14px rgba(50,30,18,.25))}
 .stagefig .flat{position:absolute;inset:0}
 .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .snow span{position:absolute;color:#fff;text-shadow:0 0 3px rgba(90,140,180,.6);opacity:.9}
 .bar{display:flex;gap:10px;align-items:center;height:56px;flex:none}
-.circ{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:20px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.circ{width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,248,240,.55);font-size:20px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
 .circ.on{background:#dcebf5;border-color:#a9cde6}
 .circ .off{filter:grayscale(1);opacity:.55}
-.pill{flex:1;height:52px;border:0;border-radius:26px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:600;letter-spacing:.2px;box-shadow:0 6px 16px rgba(60,40,25,.25)}
+.pill{flex:1;height:52px;border:0;border-radius:26px;background:#3e271b;color:#fff;font:inherit;font-size:16px;font-weight:600;letter-spacing:.2px;box-shadow:0 6px 16px rgba(60,40,25,.25)}
 </style>
 </head>
 <body>
