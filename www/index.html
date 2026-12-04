@@ -130,6 +130,23 @@ body.look{overflow:hidden}
 .fitem img.raw{border-radius:8px}
 .fitem.ph{border:1.5px dashed #cdbfae;border-radius:12px;min-height:34px}
 .vt button{padding:4px 7px}
+
+/* בגדים בשקוף עם נפח */
+.gst{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6% 8% 4%}
+.gst>div{display:flex;justify-content:center;align-items:flex-start;width:100%;position:relative;min-height:0}
+.g-top{z-index:3}
+.g-bot{z-index:2;margin-top:-7%}
+.g-shoe{height:11%;z-index:1;margin-top:-2%}
+.g-inner{position:absolute;top:5%;left:0;right:0;height:84%;display:flex;justify-content:center;z-index:2}
+.vol{position:relative;display:block;height:100%;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.vol img,.vol svg{height:100%;width:auto;max-width:100%;display:block}
+.gst>div{filter:drop-shadow(0 8px 10px rgba(50,30,18,.28))}
+.vol::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(40,25,15,.26) 0%,rgba(40,25,15,.06) 18%,rgba(255,255,255,.16) 42%,rgba(255,255,255,.10) 58%,rgba(40,25,15,.08) 80%,rgba(40,25,15,.30) 100%),
+             linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(0,0,0,0) 40%,rgba(40,25,15,.14) 100%)}
+.vol.raw::after,.vol.ico::after{display:none}
+.vol.raw img{border-radius:10px}
+.gst .empty-z{color:var(--muted);font-size:13px}
 /* תצוגת בגדים אמיתיים */
 .vt{position:absolute;top:8px;left:8px;display:flex;background:rgba(255,255,255,.9);border:1px solid var(--line);border-radius:11px;padding:2px;z-index:5}
 .vt button{border:0;background:none;font:inherit;font-size:12px;padding:4px 9px;border-radius:9px;color:var(--muted)}
@@ -489,15 +506,22 @@ function render(){
 function thumbOf(it){ return it.photo?`<img src="${it.photo}" alt="">`:itemIcon(it); }
 function clothesHTML(l){
   const dress=!!(l.top&&l.top.type==="dress"), skirt=!!(l.bottom&&l.bottom.type==="skirt");
-  const pic=it=> (it.cut && it.useCut!==false) ? `<img src="${it.cut}" alt="">` : it.photo ? `<img class="raw" src="${it.photo}" alt="">` : itemIcon(it);
-  const z=(it,t,h,w,zi)=> it ? `<div class="z" data-a="picker" data-c="${it.cat}" style="top:${t}%;height:${h}%;left:${(100-w)/2}%;width:${w}%;z-index:${zi}">${pic(it)}</div>` : "";
-  let h=`<div class="flat">`;
-  if(!dress) h+=z(l.bottom, 40, skirt?32:47, 64, 1);
-  h+=z(l.shoes, skirt||dress?80:87, 10, 52, 1);
-  // עליונית פתוחה: החולצה בגודל דומה, במרכז, כאילו מציצה מבין הכנפיים
-  if(l.outer){ h+=z(l.outer, 5, dress?50:40, 96, 2); h+=z(l.top, 9, dress?56:34, 64, 3); }
-  else h+=z(l.top, 7, dress?62:37, 80, 3);
-  if(![l.top,l.bottom,l.outer,l.shoes].some(Boolean)) h+=`<div class="z empty-z" style="inset:0">אין פריטים בלוק</div>`;
+  // תמונה בלי רקע מקבלת "נפח": הצללה בצדדים והבהרה במרכז, רק על הבגד עצמו (מסכה לפי צורת הבגד)
+  const vol=(it,cls="")=>{
+    if(it.cut && it.useCut!==false) return `<span class="vol ${cls}" style="-webkit-mask-image:url('${it.cut}');mask-image:url('${it.cut}')"><img src="${it.cut}" alt=""></span>`;
+    if(it.photo) return `<span class="vol raw ${cls}"><img src="${it.photo}" alt=""></span>`;
+    return `<span class="vol ico ${cls}">${itemIcon(it)}</span>`;
+  };
+  let h=`<div class="gst">`;
+  if(l.top||l.outer){
+    h+=`<div class="g-top" style="height:${dress?60:40}%" data-a="picker" data-c="${l.outer?"outer":"top"}">`;
+    if(l.outer){ h+=vol(l.outer,"base"); if(l.top) h+=`<div class="g-inner" data-a="picker" data-c="top">${vol(l.top)}</div>`; }
+    else h+=vol(l.top,"base");
+    h+=`</div>`;
+  }
+  if(!dress && l.bottom) h+=`<div class="g-bot" style="height:${skirt?30:46}%" data-a="picker" data-c="bottom">${vol(l.bottom,"base")}</div>`;
+  if(l.shoes) h+=`<div class="g-shoe" data-a="picker" data-c="shoes">${vol(l.shoes,"base")}</div>`;
+  if(![l.top,l.bottom,l.outer,l.shoes].some(Boolean)) h+=`<div class="empty-z">אין פריטים בלוק</div>`;
   return h+`</div>`;
 }
 function flatHTML(l){
@@ -659,6 +683,11 @@ function makeCutout(src){
           if(i>0)tryAdd(p-1,p); if(i<W-1)tryAdd(p+1,p); if(j>0)tryAdd(p-W,p); if(j<H-1)tryAdd(p+W,p); }
         kept=N-qt; if(kept/N>=0.06) break;
       }
+      // הסרת וו של קולב: שורות עליונות צרות מאוד (פחות מ-15% מהרוחב המקסימלי) נמחקות
+      const rowW=new Int32Array(H); for(let p=0;p<N;p++) if(!bgMask[p]) rowW[(p/W)|0]++;
+      let maxW=0; for(let j=0;j<H;j++) if(rowW[j]>maxW) maxW=rowW[j];
+      let firstRow=0; while(firstRow<H && rowW[firstRow]<maxW*.15) firstRow++;
+      if(firstRow>0 && firstRow<H*.35) for(let p=0;p<firstRow*W;p++) bgMask[p]=1;
       x0=W;y0=H;x1=0;y1=0;
       for(let p=0;p<N;p++){ const i=p%W,j=(p/W)|0;
         if(bgMask[p]){ d[p*4+3]=0; continue; }
