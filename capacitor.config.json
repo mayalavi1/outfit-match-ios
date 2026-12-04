@@ -1,0 +1,10 @@
+{
+  "appId": "com.mayalavi1.outfits",
+  "appName": "הארון שלי",
+  "webDir": "www",
+  "backgroundColor": "#F4F1EC",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F4F1EC"
+  }
+}

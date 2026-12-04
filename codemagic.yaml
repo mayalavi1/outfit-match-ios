@@ -1,0 +1,56 @@
+# בנייה של אפליקציית האייפון בענן והעלאה ל-TestFlight.
+# ב-Codemagic: Teams/Personal → Integrations → App Store Connect → מפתח API בשם "codemagic"
+workflows:
+  ios-testflight:
+    name: iPhone → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.mayalavi1.outfits
+      vars:
+        XCODE_PROJECT: ios/App/App.xcodeproj
+        XCODE_SCHEME: App
+      node: 22
+      xcode: latest
+    triggering:
+      events:             # בנייה אוטומטית בכל מיזוג/דחיפה ל-main
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: התקנת חבילות
+        script: npm ci
+      - name: מספר גרסה באפליקציה
+        script: |
+          sed -i '' \
+            -e "s/__BUILD__/${BUILD_NUMBER}/" \
+            -e "s/__COMMIT__/${CM_COMMIT:0:7}/" \
+            -e "s/__DATE__/$(TZ=Asia/Jerusalem date '+%d.%m.%Y %H:%M')/" \
+            www/index.html
+          grep -o 'APP_VERSION = {[^}]*}' www/index.html
+      - name: העתקת האפליקציה לפרויקט iOS
+        script: npx cap sync ios
+      - name: מספר בנייה עולה
+        script: |
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${BUILD_NUMBER};/g" "$XCODE_PROJECT/project.pbxproj"
+      - name: חתימה
+        script: xcode-project use-profiles
+      - name: בניית קובץ ה-IPA
+        script: |
+          xcode-project build-ipa \
+            --project "$XCODE_PROJECT" \
+            --scheme "$XCODE_SCHEME"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        # העלאה בלבד — לשימוש אישי (בודקים פנימיים) לא צריך בדיקה של Apple
+        submit_to_testflight: false

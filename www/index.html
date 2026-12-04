@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#F4F1EC">
+<title>הארון שלי</title>
+<style>
+:root{--bg:#F4F1EC;--card:#fff;--text:#2b2420;--muted:#8a7f76;--line:#e6e0d8;--accent:#9a6b47;--accent-bg:#f1e6dc;--danger:#b3261e;
+  --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"SF Hebrew","Segoe UI",Arial,sans-serif;font-size:16px}
+body{padding-top:var(--safe-t);padding-bottom:calc(68px + var(--safe-b))}
+header{padding:14px 18px 6px;display:flex;align-items:baseline;justify-content:space-between}
+header h1{margin:0;font-size:22px;font-weight:700}
+header .sub{font-size:13px;color:var(--muted)}
+main{padding:6px 16px 20px}
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b);z-index:5}
+nav button{flex:1;background:none;border:0;padding:9px 0 8px;font:inherit;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button .ic{font-size:21px;line-height:1}
+nav button.on{color:var(--accent);font-weight:600}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.btn{border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:600;background:var(--accent);color:#fff;width:100%}
+.btn.sec{background:var(--accent-bg);color:var(--accent)}
+.btn.ghost{background:none;color:var(--muted);font-weight:500}
+.btn.danger{background:none;color:var(--danger)}
+.row{display:flex;gap:8px;align-items:center}
+.avatar-wrap{display:flex;justify-content:center;background:var(--card);border-radius:20px;border:1px solid var(--line);padding:8px 0;margin-bottom:12px}
+.avatar-wrap svg{height:min(46vh,400px);width:auto}
+.slot{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+.slot .lbl{font-size:12px;color:var(--muted);width:62px}
+.slot .nm{flex:1;font-size:15px;display:flex;align-items:center;gap:8px;min-width:0}
+.slot .nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arrow{direction:ltr;width:36px;height:36px;border-radius:10px;border:0;background:var(--accent-bg);color:var(--accent);font-size:18px}
+.dot{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none}
+.toggle{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.sw{width:50px;height:30px;border-radius:15px;background:#d8d2ca;position:relative;border:0;flex:none}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--accent)}.sw.on::after{right:23px}
+h2{font-size:17px;margin:16px 2px 8px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+h2 small{font-size:12px;color:var(--muted);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;padding:0;font:inherit;text-align:center;color:var(--text)}
+.tile .ph{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#faf8f5}
+.tile .ph img{width:100%;height:100%;object-fit:cover}
+.tile .ph svg{width:70%;height:70%}
+.tile .t{font-size:12px;padding:5px 4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.add .ph{font-size:30px;color:var(--accent);background:var(--accent-bg)}
+.looks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.looks .tile svg{width:100%;height:auto;display:block;background:#faf8f5}
+.sheet-bg{position:fixed;inset:0;background:rgba(30,20,10,.38);z-index:20;display:flex;align-items:flex-end}
+.sheet{background:var(--bg);width:100%;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + var(--safe-b))}
+.sheet h3{margin:2px 0 12px;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:7px 12px;font:inherit;font-size:14px;color:var(--text)}
+.chip.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);font-weight:600}
+.cchip{width:34px;height:34px;border-radius:50%;border:2px solid transparent;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.cchip.on{border-color:var(--accent);box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px rgba(0,0,0,.15)}
+label.f{display:block;font-size:13px;color:var(--muted);margin:4px 2px 6px}
+input[type=text]{width:100%;font:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:12px}
+.photo-box{width:100%;aspect-ratio:4/3;border-radius:14px;border:1.5px dashed #cbbfb2;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--muted);font:inherit;margin-bottom:12px;overflow:hidden;padding:0}
+.photo-box img{width:100%;height:100%;object-fit:contain}
+.note{font-size:13px;color:var(--muted);line-height:1.6}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safe-b));background:#2b2420;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1}
+.empty{text-align:center;color:var(--muted);padding:30px 10px;font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>הארון שלי</h1><span class="sub" id="hsub"></span></header>
+<main id="view"></main>
+<nav id="nav"></nav>
+<div id="sheet"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="photoIn" accept="image/*" hidden>
+<input type="file" id="importIn" accept="application/json,.json" hidden>
+<script>
+const APP_VERSION = {ver:"1.0", build:"__BUILD__", commit:"__COMMIT__", date:"__DATE__"};
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const CP = NATIVE ? (window.Capacitor.Plugins||{}) : {};
+
+/* ---------- הגדרות קבועות ---------- */
+const CATS = {
+  top:{name:"חלק עליון", types:{tee:"טישרט", turtleneck:"גולף", shirt:"חולצה מכופתרת", sweater:"סוודר"}},
+  bottom:{name:"מכנסיים", types:{straight:"מכנס ישר", wide:"מכנס רחב", balloon:"מכנס בלון", jeans:"ג׳ינס"}},
+  outer:{name:"עליונית", types:{blazer:"בלייזר", jacket:"ז׳קט"}},
+  shoes:{name:"נעליים", types:{boots:"מגפונים", loafers:"לופרס", sneakers:"סניקרס"}}
+};
+const CAT_ORDER = ["outer","top","bottom","shoes"];
+const PALETTE = [["שחור","#1c1c1c"],["לבן","#f7f5f0"],["שמנת","#ece3d0"],["בז׳","#cdb89e"],["קאמל","#b8875a"],["קוניאק","#8a5a32"],
+  ["חום כהה","#3a2a20"],["אפור","#9a9a9a"],["אפור כהה","#4a4a4a"],["נייבי","#1f2a44"],["ג׳ינס בהיר","#7f9cc0"],["כחול","#3b5bdb"],
+  ["תכלת","#a9cbe8"],["זית","#6b6b3a"],["ירוק","#2f7d4f"],["בורדו","#6d1f2c"],["אדום","#c0392b"],["ורוד","#e8a0b4"],["צהוב","#e0b43c"]];
+const NEUTRALS = new Set(["שחור","לבן","שמנת","בז׳","קאמל","קוניאק","חום כהה","אפור","אפור כהה","נייבי","ג׳ינס בהיר"]);
+const HAIR = [["חום בהיר","#8a6a48"],["חום כהה","#4a3324"],["שחור","#1e1a18"],["בלונד","#d2b072"],["ג׳ינג׳י","#a8532a"],["אפור","#a8a29a"]];
+const SKIN = [["#f3d5bf"],["#e8c4a6"],["#d6a57f"],["#b07a52"],["#7d5236"]];
+
+/* ---------- אחסון מקומי (IndexedDB, על המכשיר בלבד) ---------- */
+const DB = {
+  db:null,
+  open(){ return new Promise((res,rej)=>{ const r=indexedDB.open("outfit-db",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("kv");
+    r.onsuccess=()=>{DB.db=r.result;res()}; r.onerror=()=>rej(r.error); }); },
+  get(k){ return new Promise(res=>{ try{ const q=DB.db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(undefined);}catch(e){res(undefined)} }); },
+  set(k,v){ return new Promise((res,rej)=>{ try{ const t=DB.db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error);}catch(e){rej(e)} }); }
+};
+const S = {items:[], avatar:{hair:"#8a6a48", hairLen:"long", skin:"#e8c4a6"}, looks:[], current:{}, cold:true, tab:"look"};
+async function save(...keys){
+  try{ for(const k of keys) await DB.set(k, S[k]); }
+  catch(e){ toast("השמירה נכשלה — ייתכן שאין מספיק מקום במכשיר"); }
+}
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const seed = () => [
+  {cat:"outer",type:"blazer",color:"#cdb89e",name:"בלייזר קורדרוי בז׳"},
+  {cat:"top",type:"tee",color:"#f7f5f0",name:"טישרט לבנה"},
+  {cat:"top",type:"turtleneck",color:"#1c1c1c",name:"גולף שחור"},
+  {cat:"bottom",type:"jeans",color:"#1f2a44",name:"ג׳ינס כהה"},
+  {cat:"bottom",type:"wide",color:"#3a2a20",name:"מכנס רחב חום"},
+  {cat:"bottom",type:"straight",color:"#1c1c1c",name:"מכנס שחור ישר"},
+  {cat:"shoes",type:"boots",color:"#8a5a32",name:"מגפונים קוניאק"},
+  {cat:"shoes",type:"boots",color:"#1c1c1c",name:"מגפונים שחורים"}
+].map(i=>({...i,id:uid(),photo:null,demo:true}));
+
+/* ---------- צבעים ---------- */
+const hex2rgb = h => [1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgb2hex = a => "#"+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,"0")).join("");
+const shade = (h,f) => rgb2hex(hex2rgb(h).map(v=>v*f));
+const mix = (h,g,t) => { const a=hex2rgb(h), b=hex2rgb(g); return rgb2hex(a.map((v,i)=>v+(b[i]-v)*t)); };
+function colorName(h){
+  const c=hex2rgb(h); let best=PALETTE[0], bd=1e9;
+  for(const p of PALETTE){ const d=hex2rgb(p[1]).reduce((s,v,i)=>s+(v-c[i])**2,0); if(d<bd){bd=d;best=p;} }
+  return best[0];
+}
+const isNeutral = it => NEUTRALS.has(colorName(it.color)) || it.type==="jeans";
+const lum = h => { const [r,g,b]=hex2rgb(h); return (0.299*r+0.587*g+0.114*b)/255; };
+
+/* ---------- הדמות ---------- */
+function avatarSVG(look, av, opts={}){
+  const top=look.top, bot=look.bottom, out=look.outer, sh=look.shoes;
+  const skin=av.skin, skinD=shade(skin,.93), hair=av.hair, hairD=shade(hair,.85);
+  const tc=top?top.color:"#f7f5f0", tl=lum(tc)>.85;
+  const bc=bot?bot.color:"#4a4a4a", btype=bot?bot.type:"straight";
+  const hem = btype==="balloon"?490:505;
+  let s=`<svg viewBox="80 20 220 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="הדמות שלך">`;
+  s+=`<ellipse cx="190" cy="530" rx="70" ry="7" fill="#000" opacity=".07"/>`;
+  // שיער מאחור
+  s+= av.hairLen==="long"
+    ? `<path d="M162 68 Q160 32 190 31 Q220 32 218 68 Q226 100 222 130 Q230 150 220 168 L208 150 L172 150 L160 168 Q150 150 158 130 Q154 100 162 68 Z" fill="${hair}"/>
+       <path d="M158 130 Q150 148 158 166 M222 130 Q230 148 222 166" fill="none" stroke="${hairD}" stroke-width="2"/>`
+    : `<path d="M164 70 Q162 36 190 34 Q218 36 216 70 L219 112 L161 112 Z" fill="${hair}"/>`;
+  s+=`<rect x="182" y="90" width="16" height="24" fill="${skinD}"/><ellipse cx="190" cy="70" rx="21" ry="26" fill="${skin}"/>`;
+  s+=`<path d="M169 60 Q178 40 196 42 Q212 46 212 62 Q206 48 190 46 Q176 48 169 60 Z" fill="${hair}"/>`;
+  s+=`<circle cx="182" cy="70" r="1.6" fill="#3a2a1e"/><circle cx="198" cy="70" r="1.6" fill="#3a2a1e"/><path d="M185 82 Q190 85 195 82" fill="none" stroke="#a5644e" stroke-width="1.4" stroke-linecap="round"/>`;
+  // ידיים
+  const longSleeve = top && ["turtleneck","shirt","sweater"].includes(top.type);
+  const armL="M142 122 L122 138 L114 262 L132 264 L146 156 Z", armR="M238 122 L258 138 L266 262 L248 264 L234 156 Z";
+  if(!out){
+    s+=`<path d="${armL}" fill="${longSleeve?shade(tc,.95):skin}"/><path d="${armR}" fill="${longSleeve?shade(tc,.95):skin}"/>`;
+    if(!longSleeve) s+=`<path d="M142 120 L123 136 L120 172 L140 174 L146 150 Z" fill="${shade(tc,.96)}"/><path d="M238 120 L257 136 L260 172 L240 174 L234 150 Z" fill="${shade(tc,.96)}"/>`;
+  }
+  s+=`<ellipse cx="122" cy="272" rx="9" ry="11" fill="${skin}"/><ellipse cx="258" cy="272" rx="9" ry="11" fill="${skin}"/>`;
+  // חלק עליון
+  const stroke = tl?`stroke="#dcd8cf" stroke-width=".8"`:"";
+  if(!top || top.type==="tee" || top.type==="sweater"){
+    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 246 L148 246 Z" fill="${tc}" ${stroke}/>`;
+    s+=`<path d="M176 110 Q190 124 204 110" fill="none" stroke="${shade(tc,.85)}" stroke-width="1"/>`;
+    if(top&&top.type==="sweater") s+=`<path d="M150 236 L230 236" stroke="${shade(tc,.85)}" stroke-width="5"/>`;
+  } else if(top.type==="turtleneck"){
+    s+=`<path d="M142 120 Q190 108 238 120 L232 246 L148 246 Z" fill="${tc}" ${stroke}/><rect x="177" y="96" width="26" height="22" rx="6" fill="${shade(tc,.92)}"/>`;
+  } else if(top.type==="shirt"){
+    s+=`<path d="M142 120 Q166 110 178 108 L190 130 L202 108 Q214 110 238 120 L232 246 L148 246 Z" fill="${tc}" ${stroke}/>`;
+    s+=`<path d="M178 108 L170 122 L188 128 Z M202 108 L210 122 L192 128 Z" fill="${shade(tc,.92)}"/><line x1="190" y1="130" x2="190" y2="244" stroke="${shade(tc,.8)}" stroke-width="1"/>`;
+  }
+  // מכנסיים
+  const bD=shade(bc,.75);
+  if(btype==="balloon"){
+    s+=`<path d="M152 240 Q122 330 136 420 Q144 470 160 490 L184 490 Q188 400 190 300 Q192 400 196 490 L220 490 Q236 470 244 420 Q258 330 228 240 Z" fill="${bc}"/>`;
+    s+=`<path d="M160 260 Q146 360 166 480 M220 260 Q234 360 214 480" fill="none" stroke="${bD}" stroke-width=".8"/>`;
+    s+=`<rect x="162" y="490" width="20" height="10" fill="${skin}"/><rect x="198" y="490" width="20" height="10" fill="${skin}"/>`;
+  } else if(btype==="wide"){
+    s+=`<path d="M152 240 L228 240 L246 505 L196 505 L190 300 L184 505 L134 505 Z" fill="${bc}"/>`;
+    s+=`<line x1="168" y1="250" x2="160" y2="500" stroke="${bD}" stroke-width=".8"/><line x1="212" y1="250" x2="220" y2="500" stroke="${bD}" stroke-width=".8"/>`;
+  } else {
+    s+=`<path d="M152 240 L228 240 L232 505 L194 505 L190 300 L186 505 L148 505 Z" fill="${bc}"/>`;
+    if(btype==="jeans"){
+      const st=`stroke="#c9a24a" stroke-width=".7" stroke-dasharray="2 2" fill="none"`;
+      s+=`<path d="M152 246 L228 246 M154 252 Q164 264 176 254 M226 252 Q216 264 204 254 M150 290 L149 502 M230 290 L231 502" ${st}/>`;
+    }
+  }
+  s+=`<line x1="190" y1="300" x2="190" y2="${hem}" stroke="${bD}" stroke-width="1"/>`;
+  // נעליים
+  const shc=sh?sh.color:"#3a2a20", sT=sh?sh.type:"boots";
+  const y0 = sT==="boots" ? (btype==="balloon"?490:500) : 505;
+  if(sT==="sneakers"){
+    s+=`<path d="M146 ${y0} L188 ${y0} L188 522 L136 522 Q136 510 146 ${y0+3} Z M192 ${y0} L234 ${y0} Q244 510 244 522 L192 522 Z" fill="${shc}" stroke="#d8d4cc" stroke-width=".8"/>`;
+    s+=`<rect x="136" y="520" width="52" height="5" rx="2" fill="#e9e6e0"/><rect x="192" y="520" width="52" height="5" rx="2" fill="#e9e6e0"/>`;
+  } else {
+    s+=`<path d="M${sT==="boots"?156:146} ${y0} L188 ${y0} L188 524 L138 524 Q138 512 ${sT==="boots"?156:146} ${y0+6} Z" fill="${shc}"/>`;
+    s+=`<path d="M192 ${y0} L${sT==="boots"?224:234} ${y0} L${sT==="boots"?224:234} ${y0+6} Q242 512 242 524 L192 524 Z" fill="${shc}"/>`;
+    s+=`<line x1="138" y1="522" x2="188" y2="522" stroke="${shade(shc,.55)}" stroke-width="3"/><line x1="192" y1="522" x2="242" y2="522" stroke="${shade(shc,.55)}" stroke-width="3"/>`;
+    if(sT==="loafers") s+=`<path d="M152 512 L176 512 M204 512 L228 512" stroke="#c9a24a" stroke-width="1.5"/>`;
+  }
+  // עליונית
+  if(out){
+    const oc=out.color, o1=shade(oc,.95), o2=shade(oc,.9), o3=shade(oc,.84);
+    const len = out.type==="jacket"?250:276;
+    s+=`<path d="M140 120 L118 136 L110 262 L130 264 L144 156 Z" fill="${o2}"/><path d="M240 120 L262 136 L270 262 L250 264 L236 156 Z" fill="${o2}"/>`;
+    s+=`<path d="M140 120 L180 112 L176 150 L172 ${len} L140 ${len} Z" fill="${oc}"/><path d="M240 120 L200 112 L204 150 L208 ${len} L240 ${len} Z" fill="${oc}"/>`;
+    s+=`<path d="M180 112 L166 140 L176 150 L170 168 L178 160 Z M200 112 L214 140 L204 150 L210 168 L202 160 Z" fill="${o3}" stroke="${shade(oc,.78)}" stroke-width=".5"/>`;
+    if(out.type==="blazer"){
+      s+=`<g stroke="${shade(oc,.86)}" stroke-width=".6" opacity=".8">`;
+      for(const x of [146,152,158,164]) s+=`<line x1="${x}" y1="${x>160?150:128}" x2="${x}" y2="${len-4}"/>`;
+      for(const x of [234,228,222,216]) s+=`<line x1="${x}" y1="${x<220?150:128}" x2="${x}" y2="${len-4}"/>`;
+      s+=`</g>`;
+    }
+    s+=`<circle cx="203" cy="205" r="3" fill="${shade(oc,.35)}"/><circle cx="203" cy="245" r="3" fill="${shade(oc,.35)}"/>`;
+  }
+  return s+`</svg>`;
+}
+// סמל קטן של פריט (כשאין צילום)
+function itemIcon(it){
+  const look={top:null,bottom:null,outer:null,shoes:null}; look[it.cat]=it;
+  const c=it.color;
+  const paths={
+    top:`<path d="M30 22 L45 16 Q50 26 55 16 L70 22 L80 40 L70 46 L68 84 L32 84 L30 46 L20 40 Z" fill="${c}" stroke="#0002"/>`,
+    bottom: it.type==="balloon" ? `<path d="M34 14 L66 14 Q80 50 70 86 L54 86 L50 34 L46 86 L30 86 Q20 50 34 14 Z" fill="${c}" stroke="#0002"/>`
+          : it.type==="wide" ? `<path d="M34 14 L66 14 L76 88 L54 88 L50 34 L46 88 L24 88 Z" fill="${c}" stroke="#0002"/>`
+          : `<path d="M34 14 L66 14 L68 88 L53 88 L50 34 L47 88 L32 88 Z" fill="${c}" stroke="#0002"/>`,
+    outer:`<path d="M30 20 L44 14 L50 40 L56 14 L70 20 L82 36 L78 80 L70 80 L68 50 L66 86 L34 86 L32 50 L30 80 L22 80 L18 36 Z" fill="${c}" stroke="#0002"/>`,
+    shoes: it.type==="boots" ? `<path d="M30 30 L52 30 L52 74 L82 74 Q84 84 78 86 L26 86 Q24 60 30 30 Z" fill="${c}" stroke="#0002"/>`
+          : `<path d="M20 60 Q40 52 60 56 Q78 60 84 72 L84 80 L18 80 Z" fill="${c}" stroke="#0002"/>`
+  };
+  return `<svg viewBox="0 0 100 100">${paths[it.cat]}</svg>`;
+}
+
+/* ---------- הצעת לוק ---------- */
+function score(l, cold){
+  const parts=[l.top,l.bottom,l.outer,l.shoes].filter(Boolean);
+  const acc=parts.filter(p=>!isNeutral(p)).length;
+  if(acc>1) return -99;
+  let sc=Math.random()*1.5;
+  const tn=colorName(l.top.color), bn=colorName(l.bottom.color);
+  if(tn===bn && !isNeutral(l.top)) sc-=3;
+  if(acc===1) sc+=.6;
+  if(cold){ if(l.outer) sc+=2; if(l.shoes.type==="boots") sc+=1.2; if(["turtleneck","sweater"].includes(l.top.type)) sc+=.8; }
+  else { if(l.shoes.type==="boots") sc-=.5; if(l.top.type==="tee") sc+=.6; }
+  if(l.outer && l.bottom.type==="balloon") sc-=1;            // בלון + בלייזר מרחיב את הירכיים
+  const allDark=[l.top,l.bottom].every(p=>lum(p.color)<.2);
+  if(allDark && l.shoes && lum(l.shoes.color)<.2 && !l.outer) sc-=.4;
+  if(l.outer && Math.abs(lum(l.outer.color)-lum(l.top.color))<.06) sc-=.8;   // צריך ניגוד בין העליונית לחולצה
+  return sc;
+}
+function suggest(){
+  const by=c=>S.items.filter(i=>i.cat===c);
+  const tops=by("top"), bots=by("bottom"), shoes=by("shoes"), outs=[null,...by("outer")];
+  if(!tops.length||!bots.length||!shoes.length){ toast("צריך בארון לפחות חלק עליון, מכנסיים ונעליים"); return; }
+  let best=null, bs=-1e9;
+  for(const top of tops) for(const bottom of bots) for(const sh of shoes) for(const outer of outs){
+    const l={top,bottom,shoes:sh,outer}; const v=score(l,S.cold);
+    const same = S.current.top===top.id&&S.current.bottom===bottom.id&&S.current.shoes===sh.id&&(S.current.outer||null)===(outer?outer.id:null);
+    if(!same && v>bs){bs=v;best=l;}
+  }
+  if(!best){ toast("לא מצאתי שילוב אחר"); return; }
+  S.current={top:best.top.id,bottom:best.bottom.id,shoes:best.shoes.id,outer:best.outer?best.outer.id:null};
+  save("current"); render();
+}
+
+/* ---------- עזרי ממשק ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let tt; function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove("show"),2200); }
+const itemById = id => S.items.find(i=>i.id===id)||null;
+function currentLook(){ const l={}; for(const c of CAT_ORDER) l[c]=itemById(S.current[c]); return l; }
+function ensureCurrent(){
+  for(const c of ["top","bottom","shoes"]) if(!itemById(S.current[c])){ const f=S.items.find(i=>i.cat===c); S.current[c]=f?f.id:null; }
+  if(S.current.outer && !itemById(S.current.outer)) S.current.outer=null;
+}
+
+/* ---------- מסכים ---------- */
+const TABS=[["look","👗","הלוק"],["closet","🧺","הארון"],["saved","⭐","שמורים"],["me","🙋‍♀️","הדמות שלי"]];
+function render(){
+  $("#nav").innerHTML=TABS.map(([k,ic,n])=>`<button data-a="tab" data-v="${k}" class="${S.tab===k?"on":""}"><span class="ic">${ic}</span>${n}</button>`).join("");
+  $("#hsub").textContent = S.tab==="closet" ? `${S.items.length} פריטים` : "";
+  $("#view").innerHTML = ({look:viewLook, closet:viewCloset, saved:viewSaved, me:viewMe})[S.tab]();
+}
+function viewLook(){
+  ensureCurrent(); const l=currentLook();
+  let h=`<div class="avatar-wrap">${avatarSVG(l,S.avatar)}</div>`;
+  for(const c of CAT_ORDER){
+    const it=l[c], n=S.items.filter(i=>i.cat===c).length;
+    h+=`<div class="slot"><span class="lbl">${CATS[c].name}</span>
+      <button class="arrow" data-a="cycle" data-c="${c}" data-d="-1" aria-label="הקודם">›</button>
+      <span class="nm">${it?`<span class="dot" style="background:${it.color}"></span><span>${esc(it.name)}</span>`:`<span style="color:var(--muted)">${n?"בלי":"אין פריטים"}</span>`}</span>
+      <button class="arrow" data-a="cycle" data-c="${c}" data-d="1" aria-label="הבא">‹</button></div>`;
+  }
+  h+=`<div class="toggle"><span>❄️ קר היום</span><button class="sw ${S.cold?"on":""}" data-a="cold" aria-label="קר היום"></button></div>`;
+  h+=`<div class="row"><button class="btn" data-a="suggest">✨ הציעי לי לוק</button><button class="btn sec" data-a="saveLook" style="width:auto">⭐ שמירה</button></div>`;
+  return h;
+}
+function viewCloset(){
+  let h="";
+  for(const c of CAT_ORDER){
+    const its=S.items.filter(i=>i.cat===c);
+    h+=`<h2>${CATS[c].name}<small>${its.length}</small></h2><div class="grid">`;
+    h+=its.map(i=>`<button class="tile" data-a="edit" data-v="${i.id}"><div class="ph">${i.photo?`<img src="${i.photo}" alt="">`:itemIcon(i)}</div><div class="t">${esc(i.name)}</div></button>`).join("");
+    h+=`<button class="tile add" data-a="add" data-c="${c}"><div class="ph">＋</div><div class="t">הוספה</div></button></div>`;
+  }
+  if(S.items.some(i=>i.demo)) h+=`<p class="note" style="margin-top:14px">הפריטים בלי תמונה הם דוגמה. אפשר למחוק אותם ולצלם את הבגדים שלך.</p>`;
+  return h;
+}
+function viewSaved(){
+  if(!S.looks.length) return `<div class="empty">עוד לא שמרת לוקים.<br>בלשונית "הלוק" לוחצים ⭐ שמירה.</div>`;
+  return `<div class="looks">`+S.looks.map(lk=>{
+    const l={}; for(const c of CAT_ORDER) l[c]=itemById(lk[c]);
+    const d=new Date(lk.at);
+    return `<button class="tile" data-a="loadLook" data-v="${lk.id}">${avatarSVG(l,S.avatar)}<div class="t">${d.getDate()}.${d.getMonth()+1}</div></button>`;
+  }).join("")+`</div><p class="note">לחיצה על לוק פותחת אותו בלשונית "הלוק".</p>`;
+}
+function viewMe(){
+  const a=S.avatar;
+  return `<div class="avatar-wrap">${avatarSVG(currentLook(),a)}</div>
+  <div class="card"><label class="f">צבע שיער</label><div class="chips">${HAIR.map(([n,c])=>`<button class="cchip ${a.hair===c?"on":""}" style="background:${c}" data-a="hair" data-v="${c}" aria-label="${n}"></button>`).join("")}</div>
+  <label class="f">אורך שיער</label><div class="chips"><button class="chip ${a.hairLen==="long"?"on":""}" data-a="hairLen" data-v="long">ארוך</button><button class="chip ${a.hairLen==="short"?"on":""}" data-a="hairLen" data-v="short">קצר</button></div>
+  <label class="f">גוון עור</label><div class="chips" style="margin-bottom:0">${SKIN.map(([c])=>`<button class="cchip ${a.skin===c?"on":""}" style="background:${c}" data-a="skin" data-v="${c}" aria-label="גוון"></button>`).join("")}</div></div>
+  <div class="card"><div style="font-weight:700;margin-bottom:6px">גיבוי והעברה למכשיר אחר</div>
+  <p class="note" style="margin:0 0 10px">כל הנתונים נשמרים רק על המכשיר הזה. כדי לעבור למכשיר אחר, שומרים קובץ גיבוי (למשל ב-iCloud Drive או במייל לעצמך) ופותחים אותו באפליקציה במכשיר החדש.</p>
+  <div class="row"><button class="btn sec" data-a="export">שמירת גיבוי</button><button class="btn sec" data-a="import">שחזור מגיבוי</button></div></div>
+  <p class="note" style="text-align:center">${APP_VERSION.build.startsWith("__")?"גרסת פיתוח":`גרסה ${APP_VERSION.ver} (${APP_VERSION.build}) · ${esc(APP_VERSION.date)}`}</p>`;
+}
+
+/* ---------- הוספה / עריכה של פריט ---------- */
+let ED=null;
+function openEditor(it){
+  ED = it ? {...it, isNew:false} : {id:uid(), cat:"top", type:"tee", color:"#f7f5f0", name:"", photo:null, isNew:true, autoName:true};
+  drawEditor();
+}
+function autoName(){ return `${CATS[ED.cat].types[ED.type]} ${colorName(ED.color)}`; }
+function drawEditor(){
+  if(!ED){ $("#sheet").innerHTML=""; return; }
+  if(ED.autoName) ED.name=autoName();
+  const types=CATS[ED.cat].types, cn=colorName(ED.color);
+  $("#sheet").innerHTML=`<div class="sheet-bg" data-a="closeSheet"><div class="sheet" data-stop="1">
+    <h3>${ED.isNew?"פריט חדש":"עריכת פריט"}</h3>
+    <button class="photo-box" data-a="photo">${ED.photo?`<img src="${ED.photo}" alt="">`:"📷 צילום או בחירת תמונה"}</button>
+    <label class="f">קטגוריה</label><div class="chips">${CAT_ORDER.map(c=>`<button class="chip ${ED.cat===c?"on":""}" data-a="edCat" data-v="${c}">${CATS[c].name}</button>`).join("")}</div>
+    <label class="f">סוג</label><div class="chips">${Object.entries(types).map(([k,n])=>`<button class="chip ${ED.type===k?"on":""}" data-a="edType" data-v="${k}">${n}</button>`).join("")}</div>
+    <label class="f">צבע${ED.photo?" (זוהה מהתמונה, אפשר לתקן)":""}: <b style="color:var(--text)">${cn}</b></label>
+    <div class="chips">${PALETTE.map(([n,c])=>`<button class="cchip ${cn===n?"on":""}" style="background:${c}" data-a="edColor" data-v="${c}" aria-label="${n}"></button>`).join("")}
+      <button class="cchip" style="background:${ED.color};position:relative;overflow:hidden" aria-label="צבע מדויק"><input type="color" value="${ED.color}" data-a="edPick" style="position:absolute;inset:-6px;opacity:0;width:60px;height:60px"></button></div>
+    <label class="f">שם</label><input type="text" id="edName" value="${esc(ED.name)}">
+    <button class="btn" data-a="edSave">שמירה</button>
+    ${ED.isNew?"":`<button class="btn danger" data-a="edDel" style="margin-top:6px">מחיקת הפריט</button>`}
+    <button class="btn ghost" data-a="closeSheet">ביטול</button>
+  </div></div>`;
+  const n=$("#edName"); if(n) n.oninput=()=>{ED.name=n.value; ED.autoName=false;};
+}
+// הקטנת תמונה וזיהוי הצבע העיקרי (בלי שרת, הכל במכשיר)
+function processPhoto(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const M=360, k=Math.min(1,M/Math.max(img.width,img.height));
+      const cv=document.createElement("canvas"); cv.width=Math.round(img.width*k); cv.height=Math.round(img.height*k);
+      const x=cv.getContext("2d"); x.drawImage(img,0,0,cv.width,cv.height);
+      const photo=cv.toDataURL("image/jpeg",.78);
+      const W=cv.width,H=cv.height,d=x.getImageData(0,0,W,H).data;
+      const px=(i,j)=>{const o=(j*W+i)*4;return [d[o],d[o+1],d[o+2]];};
+      // צבע הרקע לפי שולי התמונה
+      let bg=[0,0,0],nb=0;
+      for(let i=0;i<W;i+=4){for(const j of [1,H-2]){const p=px(i,j);bg[0]+=p[0];bg[1]+=p[1];bg[2]+=p[2];nb++;}}
+      for(let j=0;j<H;j+=4){for(const i of [1,W-2]){const p=px(i,j);bg[0]+=p[0];bg[1]+=p[1];bg[2]+=p[2];nb++;}}
+      bg=bg.map(v=>v/nb);
+      const R=[],G=[],B=[];
+      for(let j=Math.floor(H*.2);j<H*.8;j+=2) for(let i=Math.floor(W*.25);i<W*.75;i+=2){
+        const p=px(i,j); const dist=Math.hypot(p[0]-bg[0],p[1]-bg[1],p[2]-bg[2]);
+        if(dist>45){R.push(p[0]);G.push(p[1]);B.push(p[2]);}
+      }
+      // הצבע הנפוץ ביותר (קיבוץ לגוונים), ואז ממוצע הפיקסלים בקבוצה הזו
+      let color=null;
+      if(R.length>50){
+        const bins={};
+        for(let n=0;n<R.length;n++){ const k=(R[n]>>5)+","+(G[n]>>5)+","+(B[n]>>5); (bins[k]=bins[k]||[]).push(n); }
+        const top=Object.values(bins).sort((a,b)=>b.length-a.length)[0];
+        color=rgb2hex([0,1,2].map(ch=>top.reduce((s,n)=>s+[R,G,B][ch][n],0)/top.length));
+      }
+      if(!color){ const c=px(W>>1,H>>1); color=rgb2hex(c); }
+      URL.revokeObjectURL(url); res({photo,color});
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("img"));};
+    img.src=url;
+  });
+}
+
+/* ---------- גיבוי ---------- */
+function downloadBlob(json,fname){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download=fname; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
+function exportBackup(){
+  const d=new Date(), dk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  const json=JSON.stringify({app:"outfit-match",v:1,at:d.toISOString(),items:S.items,avatar:S.avatar,looks:S.looks,current:S.current});
+  const fname=`גיבוי-הארון-שלי-${dk}.json`;
+  if(NATIVE && CP.Filesystem && CP.Share){
+    CP.Filesystem.writeFile({path:fname,data:json,directory:"CACHE",encoding:"utf8"})
+      .then(r=>CP.Share.share({title:"גיבוי הארון שלי",files:[r.uri]}))
+      .then(()=>toast("קובץ הגיבוי נשמר"))
+      .catch(e=>{ if(!/cancel/i.test(String(e&&e.message))) toast("שמירת הגיבוי נכשלה"); });
+    return;
+  }
+  try{ const f=new File([json],fname,{type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f],title:"גיבוי הארון שלי"}).catch(e=>{ if(e&&e.name!=="AbortError") downloadBlob(json,fname); }); return; }
+  }catch(e){}
+  downloadBlob(json,fname);
+}
+async function importBackup(file){
+  try{
+    const o=JSON.parse(await file.text());
+    if(o.app!=="outfit-match" || !Array.isArray(o.items)) throw new Error("bad");
+    if(!confirm(`לשחזר ${o.items.length} פריטים ו-${(o.looks||[]).length} לוקים? הנתונים הנוכחיים במכשיר יוחלפו.`)) return;
+    S.items=o.items; S.avatar=o.avatar||S.avatar; S.looks=o.looks||[]; S.current=o.current||{};
+    await save("items","avatar","looks","current"); toast("השחזור הושלם"); render();
+  }catch(e){ toast("הקובץ לא תקין — צריך קובץ גיבוי של האפליקציה"); }
+}
+
+/* ---------- אירועים ---------- */
+document.addEventListener("click", async e=>{
+  const el=e.target.closest("[data-a]"); if(!el) return;
+  const a=el.dataset.a, v=el.dataset.v;
+  switch(a){
+    case "tab": S.tab=v; render(); window.scrollTo(0,0); break;
+    case "cold": S.cold=!S.cold; save("cold"); render(); break;
+    case "suggest": suggest(); break;
+    case "cycle":{
+      const c=el.dataset.c, list=S.items.filter(i=>i.cat===c).map(i=>i.id);
+      if(c==="outer") list.unshift(null);
+      if(!list.length) return;
+      let k=list.indexOf(S.current[c]??null); k=(k+Number(el.dataset.d)+list.length)%list.length;
+      S.current[c]=list[k]; save("current"); render(); break; }
+    case "saveLook":{
+      ensureCurrent(); const c=S.current;
+      if(S.looks.some(l=>l.top===c.top&&l.bottom===c.bottom&&l.shoes===c.shoes&&(l.outer||null)===(c.outer||null))){ toast("הלוק הזה כבר שמור"); return; }
+      S.looks.unshift({id:uid(),at:Date.now(),...c}); await save("looks"); toast("הלוק נשמר ⭐"); break; }
+    case "loadLook":{ const lk=S.looks.find(l=>l.id===v); if(lk){ S.current={top:lk.top,bottom:lk.bottom,shoes:lk.shoes,outer:lk.outer||null}; save("current"); S.tab="look"; render(); } break; }
+    case "hair": S.avatar.hair=v; save("avatar"); render(); break;
+    case "hairLen": S.avatar.hairLen=v; save("avatar"); render(); break;
+    case "skin": S.avatar.skin=v; save("avatar"); render(); break;
+    case "add": openEditor(null); ED.cat=el.dataset.c; ED.type=Object.keys(CATS[ED.cat].types)[0]; drawEditor(); break;
+    case "edit": openEditor(itemById(v)); break;
+    case "closeSheet": if(e.target===el || el.tagName==="BUTTON"){ ED=null; drawEditor(); } break;
+    case "photo": $("#photoIn").click(); break;
+    case "edCat": ED.cat=v; ED.type=Object.keys(CATS[v].types)[0]; drawEditor(); break;
+    case "edType": ED.type=v; drawEditor(); break;
+    case "edColor": ED.color=v; drawEditor(); break;
+    case "edSave":{
+      const it={id:ED.id,cat:ED.cat,type:ED.type,color:ED.color,name:(ED.name||autoName()).trim(),photo:ED.photo};
+      const k=S.items.findIndex(i=>i.id===it.id);
+      if(k>=0) S.items[k]=it; else S.items.push(it);
+      await save("items"); ED=null; drawEditor(); toast("נשמר בארון"); render(); break; }
+    case "edDel":{
+      if(!confirm("למחוק את הפריט מהארון?")) return;
+      S.items=S.items.filter(i=>i.id!==ED.id);
+      for(const c of CAT_ORDER) if(S.current[c]===ED.id) S.current[c]=null;
+      await save("items","current"); ED=null; drawEditor(); toast("הפריט נמחק"); render(); break; }
+    case "export": exportBackup(); break;
+    case "import": $("#importIn").click(); break;
+  }
+});
+document.addEventListener("input", e=>{ if(e.target.dataset.a==="edPick"){ ED.color=e.target.value; drawEditor(); } });
+$("#photoIn").addEventListener("change", async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f||!ED) return;
+  try{ const r=await processPhoto(f); ED.photo=r.photo; ED.color=r.color; drawEditor(); }
+  catch(err){ toast("לא הצלחתי לקרוא את התמונה"); }
+});
+$("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importBackup(f); });
+
+/* ---------- הפעלה ---------- */
+(async()=>{
+  try{ await DB.open();
+    const items=await DB.get("items");
+    S.items = items || seed();
+    S.avatar = await DB.get("avatar") || S.avatar;
+    S.looks = await DB.get("looks") || [];
+    S.current = await DB.get("current") || {};
+    const cold = await DB.get("cold"); if(typeof cold==="boolean") S.cold=cold;
+    if(!items) await save("items","avatar");
+  }catch(e){ S.items=seed(); toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
+  render();
+})();
+</script>
+</body>
+</html>
