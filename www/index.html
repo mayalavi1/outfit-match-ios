@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#F4F1EC">
 <title>הארון שלי</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="הארון שלי">
 <style>
 :root{--bg:#F4F1EC;--card:#fff;--text:#2b2420;--muted:#8a7f76;--line:#e6e0d8;--accent:#9a6b47;--accent-bg:#f1e6dc;--danger:#b3261e;
   --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom)}
@@ -508,6 +514,8 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
     if(!items) await save("items","avatar");
   }catch(e){ S.items=seed(); toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
   render();
+  // עבודה בלי אינטרנט כשהאפליקציה מותקנת במסך הבית
+  if(!NATIVE && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 </script>
 </body>

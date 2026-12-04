@@ -1,0 +1,31 @@
+# פרסום האפליקציה ב-GitHub Pages (קישור למסך הבית) בכל עדכון של main
+name: Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: מספר גרסה
+        run: |
+          sed -i -e "s/__BUILD__/web-${GITHUB_RUN_NUMBER}/" -e "s/__COMMIT__/${GITHUB_SHA::7}/" \
+                 -e "s/__DATE__/$(TZ=Asia/Jerusalem date '+%d.%m.%Y %H:%M')/" www/index.html
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: deployment
+        uses: actions/deploy-pages@v4
