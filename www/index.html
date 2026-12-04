@@ -131,6 +131,20 @@ body.look{overflow:hidden}
 .fitem.ph{border:1.5px dashed #cdbfae;border-radius:12px;min-height:34px}
 .vt button{padding:4px 7px}
 
+/* נעילה וחזרה */
+.itmw{position:relative;min-height:0;display:flex;flex-direction:column}
+.itmw .itm{flex:1}
+.lockb{position:absolute;top:2px;left:2px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(255,248,240,.7);font-size:14px;padding:0;opacity:.75}
+.lockb.on{opacity:1;background:#fff;box-shadow:0 0 0 2px var(--accent)}
+.itmw.locked .im{outline:2px solid rgba(74,48,34,.55);outline-offset:-2px;border-radius:14px;background:rgba(255,250,244,.35)}
+.accrow{position:relative}
+.accrow .itm{min-width:0}
+.accrow .cap{display:none}
+.accrow .itm.add .im{width:100%}
+.lockb.on-acc{top:-6px;right:-2px;left:auto;z-index:2}
+.accrow.locked .itm .im{outline:2px solid rgba(74,48,34,.55);outline-offset:-2px;border-radius:12px}
+.circ[disabled]{opacity:.35}
+.bar .circ{width:48px;height:48px}
 /* בגדים בשקוף עם נפח */
 .gst{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6% 8% 4%}
 .gst>div{display:flex;justify-content:center;align-items:flex-start;width:100%;position:relative;min-height:0}
@@ -239,7 +253,9 @@ const DB = {
   get(k){ return new Promise(res=>{ try{ const q=DB.db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(undefined);}catch(e){res(undefined)} }); },
   set(k,v){ return new Promise((res,rej)=>{ try{ const t=DB.db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error);}catch(e){rej(e)} }); }
 };
-const S = {items:[], avatar:{hair:"#8a6a48", hairLen:"long", skin:"#e8c4a6"}, looks:[], current:{}, cold:true, tab:"look", view:"avatar"};
+const S = {items:[], avatar:{hair:"#8a6a48", hairLen:"long", skin:"#e8c4a6"}, looks:[], current:{}, cold:true, tab:"look", view:"avatar", locks:{}, hist:[]};
+// היסטוריה לכפתור "לוק קודם": שומרים את הלוק לפני כל שינוי
+function pushHist(){ S.hist.push(JSON.parse(JSON.stringify(S.current||{}))); if(S.hist.length>30) S.hist.shift(); }
 async function save(...keys){
   try{ for(const k of keys) await DB.set(k, S[k]); }
   catch(e){ toast("השמירה נכשלה — ייתכן שאין מספיק מקום במכשיר"); }
@@ -448,8 +464,10 @@ function score(l, cold){
   return sc;
 }
 function suggest(){
-  const by=c=>S.items.filter(i=>i.cat===c);
-  const tops=by("top"), bots=by("bottom"), shoes=by("shoes"), outs=[null,...by("outer")];
+  const L=S.locks||{}, cur=c=>itemById(S.current[c]);
+  const by=c=> (L[c] && (c==="outer" || cur(c))) ? [cur(c)] : S.items.filter(i=>i.cat===c);
+  let tops=by("top"); const bots=by("bottom"), shoes=by("shoes"), outs=L.outer?[cur("outer")]:[null,...S.items.filter(i=>i.cat==="outer")];
+  if(L.bottom && cur("bottom")) tops=tops.filter(t=>t.type!=="dress");   // מכנס נעול — בלי שמלות
   const hasDress=tops.some(t=>t.type==="dress");
   if(!tops.length||!shoes.length||(!bots.length&&!hasDress)){ toast("צריך בארון לפחות חלק עליון, חלק תחתון ונעליים"); return; }
   let best=null, bs=-1e9;
@@ -457,9 +475,12 @@ function suggest(){
     const l={top,bottom,shoes:sh,outer}; const v=score(l,S.cold);
     const same = S.current.top===top.id&&(S.current.bottom||null)===(bottom?bottom.id:null)&&S.current.shoes===sh.id&&(S.current.outer||null)===(outer?outer.id:null);
     if(!same && v>bs){bs=v;best=l;}
+    if(same && v>bs && Object.values(L).filter(Boolean).length>=4){bs=v;best=l;}
   }
   if(!best){ toast("לא מצאתי שילוב אחר"); return; }
-  S.current={top:best.top.id,bottom:best.bottom?best.bottom.id:null,shoes:best.shoes.id,outer:best.outer?best.outer.id:null,acc:pickAcc(best)};
+  pushHist();
+  S.current={top:best.top.id,bottom:best.bottom?best.bottom.id:null,shoes:best.shoes.id,outer:best.outer?best.outer.id:null,
+    acc: L.acc ? [...(S.current.acc||[])] : pickAcc(best)};
   save("current"); render();
 }
 
@@ -540,8 +561,9 @@ function flatHTML(l){
 function viewLook(){
   ensureCurrent(); const l=currentLook(), dress=isDressOn();
   const pic=it=> (it.cut && it.useCut!==false) ? `<img src="${it.cut}" alt="">` : it.photo ? `<img class="raw" src="${it.photo}" alt="">` : itemIcon(it);
+  const lk=c=>`<button class="lockb ${S.locks[c]?"on":""}" data-a="lock" data-c="${c}" aria-label="${S.locks[c]?"ביטול נעילה":"נעילה"}">${S.locks[c]?"🔒":"🔓"}</button>`;
   const itm=(c,it,f,extra="")=> it
-    ? `<button class="itm" style="flex:${f}" data-a="picker" data-c="${c}"><span class="im">${pic(it)}</span><span class="cap">${esc(it.name)}</span></button>`
+    ? `<div class="itmw ${S.locks[c]?"locked":""}" style="flex:${f}"><button class="itm" data-a="picker" data-c="${c}"><span class="im">${pic(it)}</span><span class="cap">${esc(it.name)}</span></button>${lk(c)}</div>`
     : `<button class="itm add ${extra}" style="flex:${Math.min(f,.7)}" data-a="${extra?"":"picker"}" data-c="${c}"><span class="im">${extra?"🔒 שמלה":"＋ "+CATS[c].name}</span></button>`;
   let col="";
   col+= l.outer ? itm("outer",l.outer,1.2) : itm("outer",null,.5);
@@ -549,7 +571,7 @@ function viewLook(){
   if(!dress) col+=itm("bottom",l.bottom,1.4);
   col+= itm("shoes",l.shoes,.6);
   const acc=l.acc||[];
-  col+=`<div class="accrow">${acc.map(a=>itm("acc",a,1)).join("")}${acc.length<3?`<button class="itm add" style="flex:1" data-a="picker" data-c="acc"><span class="im">＋ אקססוריז</span></button>`:""}</div>`;
+  col+=`<div class="accrow ${S.locks.acc?"locked":""}">${acc.length?`<button class="lockb on-acc ${S.locks.acc?"on":""}" data-a="lock" data-c="acc" aria-label="נעילת אקססוריז">${S.locks.acc?"🔒":"🔓"}</button>`:""}${acc.map(a=>`<button class="itm" style="flex:1" data-a="picker" data-c="acc"><span class="im">${pic(a)}</span><span class="cap">${esc(a.name)}</span></button>`).join("")}${acc.length<3?`<button class="itm add" style="flex:${acc.length?.6:1}" data-a="picker" data-c="acc"><span class="im">${acc.length?"＋":"＋ אקססוריז"}</span></button>`:""}</div>`;
   const V=S.view==="clothes"?"clothes":"avatar";
   const snow = S.cold ? `<div class="snow">${[[6,8,14],[30,3,10],[64,10,16],[90,6,12],[16,40,11],[82,34,15],[50,60,10],[8,78,15],[92,72,11],[40,90,13]].map(([x,y,f])=>`<span style="left:${x}%;top:${y}%;font-size:${f}px">❄</span>`).join("")}</div>` : "";
   return `<div class="ed-top"><div class="seg"><button class="${V==="avatar"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${V==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים בשקוף</button></div>
@@ -558,6 +580,7 @@ function viewLook(){
       <div class="stagefig">${V==="clothes"?clothesHTML(l)+([l.outer,l.top,l.bottom,l.shoes].some(x=>x&&!x.photo)?`<div class="hint">הבגדים של הלוק אחד מעל השני, בלי דמות. כשתצלמי את הבגדים שלך יופיעו כאן התמונות שלהם. לחיצה על בגד מחליפה אותו.</div>`:""):avatarSVG(l,S.avatar)}</div>${snow}</div>
     <div class="bar">
       <button class="circ ${S.cold?"on":""}" data-a="cold" aria-label="קר היום" aria-pressed="${S.cold}"><span class="${S.cold?"":"off"}">❄️</span></button>
+      <button class="circ" data-a="undo" aria-label="הלוק הקודם" ${S.hist.length?"":"disabled"}><span style="font-size:22px;color:var(--text)">↶</span></button>
       <button class="pill" data-a="suggest">הציעי לי לוק ✨</button>
       <button class="circ" data-a="saveLook" aria-label="שמירת הלוק">🤍</button>
     </div>`;
@@ -796,14 +819,16 @@ document.addEventListener("click", async e=>{
     case "tab": S.tab=v; render(); window.scrollTo(0,0); break;
     case "cold": S.cold=!S.cold; save("cold"); render(); break;
     case "suggest": suggest(); break;
+    case "lock":{ const c=el.dataset.c; S.locks[c]=!S.locks[c]; save("locks"); render(); toast(S.locks[c]?"🔒 הפריט יישאר בהצעות הבאות":"🔓 הפריט ישתנה בהצעות"); break; }
+    case "undo":{ if(!S.hist.length) return; S.current=S.hist.pop(); save("current"); render(); break; }
     case "picker": openPicker(el.dataset.c); break;
-    case "toggleAcc":{ const it=itemById(v); let a=(S.current.acc||[]).slice();
+    case "toggleAcc":{ pushHist(); const it=itemById(v); let a=(S.current.acc||[]).slice();
       if(a.includes(v)) a=a.filter(x=>x!==v); else { a=a.filter(x=>{const o=itemById(x); return o && accGroup(o.type)!==accGroup(it.type);}); a.push(v); }
       S.current.acc=a; save("current"); render(); openAccPicker(); break; }
-    case "pickItem":{ const c=el.dataset.c; S.current[c]=v||null; if(c==="top"&&isDressOn()) S.current.bottom=null; save("current"); closePicker(); render(); break; }
+    case "pickItem":{ const c=el.dataset.c; pushHist(); S.current[c]=v||null; if(c==="top"&&isDressOn()) S.current.bottom=null; save("current"); closePicker(); render(); break; }
     case "closePicker": if(e.target===el || el.tagName==="BUTTON") closePicker(); break;
     case "delLook":{ if(!confirm("למחוק את הלוק השמור?")) return; S.looks=S.looks.filter(l=>l.id!==v); await save("looks"); render(); break; }
-    case "cycle":{
+    case "cycle":{ pushHist();
       const c=el.dataset.c, list=S.items.filter(i=>i.cat===c).map(i=>i.id);
       if(c==="outer") list.unshift(null);
       if(!list.length) return;
@@ -814,7 +839,7 @@ document.addEventListener("click", async e=>{
       const ak=x=>(x||[]).slice().sort().join(",");
       if(S.looks.some(l=>l.top===c.top&&(l.bottom||null)===(c.bottom||null)&&l.shoes===c.shoes&&(l.outer||null)===(c.outer||null)&&ak(l.acc)===ak(c.acc))){ toast("הלוק הזה כבר שמור"); return; }
       S.looks.unshift({id:uid(),at:Date.now(),...c,acc:[...(c.acc||[])]}); await save("looks"); toast("הלוק נשמר ⭐"); if(S.tab==="saved") render(); break; }
-    case "loadLook":{ const lk=S.looks.find(l=>l.id===v); if(lk){ S.current={top:lk.top,bottom:lk.bottom||null,shoes:lk.shoes,outer:lk.outer||null,acc:[...(lk.acc||[])]}; save("current"); S.tab="look"; render(); } break; }
+    case "loadLook":{ const lk=S.looks.find(l=>l.id===v); if(lk){ pushHist(); S.current={top:lk.top,bottom:lk.bottom||null,shoes:lk.shoes,outer:lk.outer||null,acc:[...(lk.acc||[])]}; save("current"); S.tab="look"; render(); } break; }
     case "hair": S.avatar.hair=v; save("avatar"); render(); break;
     case "hairLen": S.avatar.hairLen=v; save("avatar"); render(); break;
     case "skin": S.avatar.skin=v; save("avatar"); render(); break;
@@ -864,6 +889,7 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
     S.current = await DB.get("current") || {};
     const cold = await DB.get("cold"); if(typeof cold==="boolean") S.cold=cold;
     S.view = await DB.get("view") || "avatar";
+    S.locks = await DB.get("locks") || {};
     if(!items) await save("items","avatar");
   }catch(e){ S.items=seed(); toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
   render();
