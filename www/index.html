@@ -61,6 +61,11 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:4px 2px 6px}
 input[type=text]{width:100%;font:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);margin-bottom:12px}
 .photo-box{width:100%;aspect-ratio:4/3;border-radius:14px;border:1.5px dashed #cbbfb2;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--muted);font:inherit;margin-bottom:12px;overflow:hidden;padding:0}
 .photo-box img{width:100%;height:100%;object-fit:contain}
+.photo-wrap{position:relative;margin-bottom:6px}
+.photo-wrap .photo-box{margin-bottom:0;border-style:solid;cursor:crosshair}
+.pick-mark{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);pointer-events:none}
+.photo-tools{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.photo-tools button{border:0;background:none;color:var(--accent);font:inherit;font-weight:600;padding:4px 0}
 .note{font-size:13px;color:var(--muted);line-height:1.6}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + var(--safe-b));background:#2b2420;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;transition:.25s;pointer-events:none}
 .toast.show{opacity:1}
@@ -341,7 +346,10 @@ function drawEditor(){
   const types=CATS[ED.cat].types, cn=colorName(ED.color);
   $("#sheet").innerHTML=`<div class="sheet-bg" data-a="closeSheet"><div class="sheet" data-stop="1">
     <h3>${ED.isNew?"פריט חדש":"עריכת פריט"}</h3>
-    <button class="photo-box" data-a="photo">${ED.photo?`<img src="${ED.photo}" alt="">`:"📷 צילום או בחירת תמונה"}</button>
+    ${ED.photo ? `<div class="photo-wrap"><div class="photo-box" data-a="pick"><img id="edImg" src="${ED.photo}" alt=""></div>
+        ${ED.mark?`<span class="pick-mark" style="left:${ED.mark[0]}%;top:${ED.mark[1]}%;background:${ED.color}"></span>`:""}</div>
+      <div class="photo-tools"><span>👆 נגעי בבגד בתמונה כדי לבחור את הצבע שלו</span><button data-a="photo">החלפת תמונה</button></div>`
+      : `<button class="photo-box" data-a="photo">📷 צילום או בחירת תמונה</button>`}
     <label class="f">קטגוריה</label><div class="chips">${CAT_ORDER.map(c=>`<button class="chip ${ED.cat===c?"on":""}" data-a="edCat" data-v="${c}">${CATS[c].name}</button>`).join("")}</div>
     <label class="f">סוג</label><div class="chips">${Object.entries(types).map(([k,n])=>`<button class="chip ${ED.type===k?"on":""}" data-a="edType" data-v="${k}">${n}</button>`).join("")}</div>
     <label class="f">צבע${ED.photo?" (זוהה מהתמונה, אפשר לתקן)":""}: <b style="color:var(--text)">${cn}</b></label>
@@ -389,6 +397,23 @@ function processPhoto(file){
     img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("img"));};
     img.src=url;
   });
+}
+
+// בחירת צבע בנגיעה על הבגד בתמונה
+let pickCv=null, pickSrc=null;
+function pickColor(e){
+  const img=$("#edImg"); if(!img||!img.naturalWidth) return;
+  const r=img.getBoundingClientRect(), nw=img.naturalWidth, nh=img.naturalHeight;
+  const k=Math.min(r.width/nw, r.height/nh), ox=(r.width-nw*k)/2, oy=(r.height-nh*k)/2;
+  const x=(e.clientX-r.left-ox)/k, y=(e.clientY-r.top-oy)/k;
+  if(x<0||y<0||x>=nw||y>=nh) return;
+  if(pickSrc!==ED.photo){ pickCv=document.createElement("canvas"); pickCv.width=nw; pickCv.height=nh; pickCv.getContext("2d").drawImage(img,0,0); pickSrc=ED.photo; }
+  const R=4, x0=Math.max(0,Math.round(x)-R), y0=Math.max(0,Math.round(y)-R);
+  const d=pickCv.getContext("2d").getImageData(x0,y0,Math.min(2*R+1,nw-x0),Math.min(2*R+1,nh-y0)).data;
+  const ch=[[],[],[]]; for(let i=0;i<d.length;i+=4){ch[0].push(d[i]);ch[1].push(d[i+1]);ch[2].push(d[i+2]);}
+  ED.color=rgb2hex(ch.map(a=>{a.sort((u,v)=>u-v);return a[a.length>>1];}));
+  ED.mark=[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100];
+  drawEditor();
 }
 
 /* ---------- גיבוי ---------- */
@@ -445,6 +470,7 @@ document.addEventListener("click", async e=>{
     case "edit": openEditor(itemById(v)); break;
     case "closeSheet": if(e.target===el || el.tagName==="BUTTON"){ ED=null; drawEditor(); } break;
     case "photo": $("#photoIn").click(); break;
+    case "pick": pickColor(e); break;
     case "edCat": ED.cat=v; ED.type=Object.keys(CATS[v].types)[0]; drawEditor(); break;
     case "edType": ED.type=v; drawEditor(); break;
     case "edColor": ED.color=v; drawEditor(); break;
@@ -465,7 +491,7 @@ document.addEventListener("click", async e=>{
 document.addEventListener("input", e=>{ if(e.target.dataset.a==="edPick"){ ED.color=e.target.value; drawEditor(); } });
 $("#photoIn").addEventListener("change", async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f||!ED) return;
-  try{ const r=await processPhoto(f); ED.photo=r.photo; ED.color=r.color; drawEditor(); }
+  try{ const r=await processPhoto(f); ED.photo=r.photo; ED.color=r.color; ED.mark=null; drawEditor(); }
   catch(err){ toast("לא הצלחתי לקרוא את התמונה"); }
 });
 $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importBackup(f); });
