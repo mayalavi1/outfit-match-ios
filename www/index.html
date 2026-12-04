@@ -131,6 +131,10 @@ body.look{overflow:hidden}
 .fitem.ph{border:1.5px dashed #cdbfae;border-radius:12px;min-height:34px}
 .vt button{padding:4px 7px}
 
+/* חיתוך פנים */
+.crop{position:relative;overflow:hidden;margin:0 auto;border-radius:16px;background:#222;touch-action:none}
+.crop img{position:absolute;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.crop .oval{position:absolute;left:10%;top:7%;width:80%;height:86%;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55);border:2px solid #fff;pointer-events:none}
 /* נעילה וחזרה */
 .itmw{position:relative;min-height:0;display:flex;flex-direction:column}
 .itmw .itm{flex:1}
@@ -219,6 +223,7 @@ body.look{overflow:hidden}
 <div id="sheet"></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="photoIn" accept="image/*" hidden>
+<input type="file" id="faceIn" accept="image/*" hidden>
 <input type="file" id="importIn" accept="application/json,.json" hidden>
 <script>
 const APP_VERSION = {ver:"1.0", build:"__BUILD__", commit:"__COMMIT__", date:"__DATE__"};
@@ -308,16 +313,24 @@ function avatarSVG(look, av, opts={}){
     : `<path d="M163 70 Q160 33 190 31 Q220 33 217 70 Q222 92 218 112 Q206 104 204 92 L176 92 Q174 104 162 112 Q158 92 163 70 Z" fill="${hair}"/>`;
   // צוואר ופנים
   s+=`<path d="M184 88 L196 88 L197 114 L183 114 Z" fill="${skinD}"/><ellipse cx="190" cy="94" rx="9" ry="4" fill="#000" opacity=".08"/>`;
-  s+=`<path d="M169 66 Q169 42 190 42 Q211 42 211 66 Q211 86 198 94 Q190 99 182 94 Q169 86 169 66 Z" fill="${skin}"/>`;
-  s+=`<ellipse cx="179" cy="78" rx="4.5" ry="2.6" fill="#e0847a" opacity=".18"/><ellipse cx="201" cy="78" rx="4.5" ry="2.6" fill="#e0847a" opacity=".18"/>`;
-  s+=`<path d="M177 62 Q181 59.5 186 61.5 M194 61.5 Q199 59.5 203 62" fill="none" stroke="${hairD}" stroke-width="1.5" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="182" cy="68" rx="3" ry="2.1" fill="#fff"/><ellipse cx="198" cy="68" rx="3" ry="2.1" fill="#fff"/><circle cx="182.3" cy="68.2" r="1.6" fill="#3a2a1e"/><circle cx="198.3" cy="68.2" r="1.6" fill="#3a2a1e"/>
+  if(av.face){
+    // הפנים שלך מתמונה, חתוכות לאליפסה
+    const fid="fc"+Math.random().toString(36).slice(2,8);
+    s+=`<defs><clipPath id="${fid}"><ellipse cx="190" cy="67" rx="22" ry="29"/></clipPath></defs>`;
+    s+=`<image href="${av.face}" x="168" y="38" width="44" height="58" preserveAspectRatio="xMidYMid slice" clip-path="url(#${fid})"/>`;
+    s+=`<ellipse cx="190" cy="67" rx="22" ry="29" fill="none" stroke="${hairD}" stroke-width=".6" opacity=".5"/>`;
+  } else {
+    s+=`<path d="M169 66 Q169 42 190 42 Q211 42 211 66 Q211 86 198 94 Q190 99 182 94 Q169 86 169 66 Z" fill="${skin}"/>`;
+    s+=`<ellipse cx="179" cy="78" rx="4.5" ry="2.6" fill="#e0847a" opacity=".18"/><ellipse cx="201" cy="78" rx="4.5" ry="2.6" fill="#e0847a" opacity=".18"/>`;
+    s+=`<path d="M177 62 Q181 59.5 186 61.5 M194 61.5 Q199 59.5 203 62" fill="none" stroke="${hairD}" stroke-width="1.5" stroke-linecap="round"/>`;
+    s+=`<ellipse cx="182" cy="68" rx="3" ry="2.1" fill="#fff"/><ellipse cx="198" cy="68" rx="3" ry="2.1" fill="#fff"/><circle cx="182.3" cy="68.2" r="1.6" fill="#3a2a1e"/><circle cx="198.3" cy="68.2" r="1.6" fill="#3a2a1e"/>
     <path d="M178.6 67 Q182 64.6 185.6 67 M194.6 67 Q198 64.6 201.6 67" fill="none" stroke="#2a1d15" stroke-width="1.1" stroke-linecap="round"/>`;
-  s+=`<path d="M190.5 70 Q188.6 77 191.4 78" fill="none" stroke="${shade(skin,.82)}" stroke-width="1.1" stroke-linecap="round"/>`;
-  s+=`<path d="M184.5 84 Q187.5 82.4 190 83.4 Q192.5 82.4 195.5 84 Q190 88 184.5 84 Z" fill="#b8665b"/>`;
+    s+=`<path d="M190.5 70 Q188.6 77 191.4 78" fill="none" stroke="${shade(skin,.82)}" stroke-width="1.1" stroke-linecap="round"/>`;
+    s+=`<path d="M184.5 84 Q187.5 82.4 190 83.4 Q192.5 82.4 195.5 84 Q190 88 184.5 84 Z" fill="#b8665b"/>`;
+  }
   // שיער מלפנים: שביל בצד ופוני שנופל על הלחי
-  s+=`<path d="M168 64 Q166 38 192 37 Q214 39 214 64 Q206 47 192 47 Q181 50 176 60 Q172 59 168 64 Z" fill="${hair}"/>`;
-  s+= av.hairLen==="long" ? `<path d="M178 48 Q186 44 196 45" fill="none" stroke="${hairL}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>` : "";
+  if(!av.face) s+=`<path d="M168 64 Q166 38 192 37 Q214 39 214 64 Q206 47 192 47 Q181 50 176 60 Q172 59 168 64 Z" fill="${hair}"/>`;
+  if(!av.face) s+= av.hairLen==="long" ? `<path d="M178 48 Q186 44 196 45" fill="none" stroke="${hairL}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>` : "";
   const A0=s.length;
   // ידיים
   const longSleeve = top && ["turtleneck","shirt","sweater"].includes(top.type);
@@ -614,6 +627,11 @@ function viewMe(){
   return `<div class="avatar-wrap">${avatarSVG(currentLook(),a)}</div>
   <div class="card"><label class="f">צבע שיער</label><div class="chips">${HAIR.map(([n,c])=>`<button class="cchip ${a.hair===c?"on":""}" style="background:${c}" data-a="hair" data-v="${c}" aria-label="${n}"></button>`).join("")}</div>
   <label class="f">אורך שיער</label><div class="chips"><button class="chip ${a.hairLen==="long"?"on":""}" data-a="hairLen" data-v="long">ארוך</button><button class="chip ${a.hairLen==="short"?"on":""}" data-a="hairLen" data-v="short">קצר</button></div>
+  <label class="f">הפנים שלי</label>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn sec" data-a="facePhoto" style="flex:1">${a.face?"📷 החלפת תמונת פנים":"📷 הוספת תמונת פנים"}</button>
+    ${a.face?`<button class="btn ghost" data-a="faceRemove" style="width:auto">הסרה</button>`:""}
+  </div>
   <label class="f">מבנה גוף</label><div class="chips">${BODY.map(([k,n])=>`<button class="chip ${(a.body||"avg")===k?"on":""}" data-a="body" data-v="${k}">${n}</button>`).join("")}</div>
   <label class="f">גוון עור</label><div class="chips" style="margin-bottom:0">${SKIN.map(([c])=>`<button class="cchip ${a.skin===c?"on":""}" style="background:${c}" data-a="skin" data-v="${c}" aria-label="גוון"></button>`).join("")}</div></div>
   <div class="card"><div style="font-weight:700;margin-bottom:6px">גיבוי והעברה למכשיר אחר</div>
@@ -782,6 +800,42 @@ function pickColor(e){
   drawEditor();
 }
 
+/* ---------- חיתוך תמונת פנים ---------- */
+let FC=null;
+function openFaceCrop(url){
+  const img=new Image();
+  img.onload=()=>{
+    const W=240,H=300; const base=Math.max(W/img.width,H/img.height);
+    FC={img,url,W,H,base,z:1,x:0,y:0};
+    $("#sheet").innerHTML=`<div class="sheet-bg"><div class="sheet" data-stop="1"><h3>הפנים שלי</h3>
+      <p class="note" style="margin:-6px 0 10px">גררי והגדילי כך שהפנים ימלאו את האליפסה — מהשיער שמעל המצח ועד הסנטר.</p>
+      <div class="crop" id="crop" style="width:${W}px;height:${H}px"><img id="cropImg" src="${url}" alt=""><div class="oval"></div></div>
+      <input type="range" id="cropZ" min="1" max="12" step="0.01" value="1" style="width:100%;margin:12px 0">
+      <button class="btn" data-a="faceSave">שמירה</button><button class="btn ghost" data-a="faceCancel">ביטול</button></div></div>`;
+    const el=$("#crop"); let drag=null;
+    el.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,fx:FC.x,fy:FC.y}; el.setPointerCapture(e.pointerId);};
+    el.onpointermove=e=>{ if(!drag) return; FC.x=drag.fx+e.clientX-drag.x; FC.y=drag.fy+e.clientY-drag.y; drawCrop(); };
+    el.onpointerup=()=>drag=null;
+    $("#cropZ").oninput=e=>{FC.z=+e.target.value; drawCrop();};
+    drawCrop();
+  };
+  img.src=url;
+}
+function drawCrop(){
+  const k=FC.base*FC.z, w=FC.img.width*k, h=FC.img.height*k;
+  const i=$("#cropImg"); i.style.width=w+"px"; i.style.height=h+"px";
+  i.style.left=((FC.W-w)/2+FC.x)+"px"; i.style.top=((FC.H-h)/2+FC.y)+"px";
+}
+function saveFace(){
+  const k=FC.base*FC.z, w=FC.img.width*k, h=FC.img.height*k, left=(FC.W-w)/2+FC.x, top=(FC.H-h)/2+FC.y;
+  // האליפסה במסך: 80% רוחב, 86% גובה, במרכז
+  const ow=FC.W*.8, oh=FC.H*.86, ox=(FC.W-ow)/2, oy=(FC.H-oh)/2;
+  const cv=document.createElement("canvas"); cv.width=220; cv.height=290; const x=cv.getContext("2d");
+  const sx=cv.width/ow, sy=cv.height/oh;
+  x.drawImage(FC.img, (left-ox)*sx, (top-oy)*sy, w*sx, h*sy);
+  S.avatar.face=cv.toDataURL("image/jpeg",.85); save("avatar"); FC=null; $("#sheet").innerHTML=""; render(); toast("הפנים נוספו לדמות");
+}
+
 /* ---------- גיבוי ---------- */
 function downloadBlob(json,fname){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download=fname; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 function exportBackup(){
@@ -843,6 +897,10 @@ document.addEventListener("click", async e=>{
     case "hairLen": S.avatar.hairLen=v; save("avatar"); render(); break;
     case "skin": S.avatar.skin=v; save("avatar"); render(); break;
     case "body": S.avatar.body=v; save("avatar"); render(); break;
+    case "facePhoto": $("#faceIn").click(); break;
+    case "faceRemove": delete S.avatar.face; save("avatar"); render(); break;
+    case "faceSave": saveFace(); break;
+    case "faceCancel": FC=null; $("#sheet").innerHTML=""; break;
     case "add": openEditor(null); ED.cat=el.dataset.c; ED.type=Object.keys(CATS[ED.cat].types)[0]; drawEditor(); break;
     case "edit": openEditor(itemById(v)); break;
     case "closeSheet": if(e.target===el || el.tagName==="BUTTON"){ ED=null; drawEditor(); } break;
@@ -876,6 +934,8 @@ $("#photoIn").addEventListener("change", async e=>{
     const cut=await makeCutout(r.photo); if(ED && ED.photo===r.photo){ ED.cut=cut; ED.cutBusy=false; drawEditor(); } }
   catch(err){ toast("לא הצלחתי לקרוא את התמונה"); }
 });
+$("#faceIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  const r=new FileReader(); r.onload=()=>openFaceCrop(r.result); r.readAsDataURL(f); });
 $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importBackup(f); });
 
 /* ---------- הפעלה ---------- */
