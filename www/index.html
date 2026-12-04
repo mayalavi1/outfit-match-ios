@@ -297,8 +297,8 @@ function avatarSVG(look, av, opts={}){
   const bc=bot?bot.color:"#4a4a4a", btype=dress?"dress":(bot?bot.type:"straight");
   const bare = btype==="dress"||btype==="skirt";
   const hem = btype==="balloon"?490:505;
-  let s=`<svg viewBox="80 22 220 436" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="הדמות שלך">`;
-  s+=`<ellipse cx="190" cy="447" rx="58" ry="5" fill="#000" opacity=".07"/>`;
+  let s=`<svg viewBox="80 22 220 458" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="הדמות שלך">`;
+  s+=`<ellipse cx="190" cy="470" rx="60" ry="5.5" fill="#000" opacity=".07"/>`;
   // שיער מאחור (גלי, עם הבהרות)
   const hairL=mix(hair,"#ffffff",.22);
   s+= av.hairLen==="long"
@@ -345,9 +345,9 @@ function avatarSVG(look, av, opts={}){
   // חלק עליון
   const stroke = tl?`stroke="#dcd8cf" stroke-width=".8"`:"";
   if(dress){
-    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 236 L248 352 L132 352 L148 236 Z" fill="${tc}" ${stroke}/>`;
+    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 236 L249 361 L131 361 L148 236 Z" fill="${tc}" ${stroke}/>`;
     s+=`<path d="M176 110 Q190 124 204 110" fill="none" stroke="${shade(tc,.85)}" stroke-width="1"/><path d="M149 236 L231 236" stroke="${shade(tc,.85)}" stroke-width="2"/>`;
-    s+=`<path d="M168 245 L160 348 M212 245 L220 348" stroke="${shade(tc,.9)}" stroke-width=".8" fill="none"/>`;
+    s+=`<path d="M168 245 L160 357 M212 245 L220 357" stroke="${shade(tc,.9)}" stroke-width=".8" fill="none"/>`;
   } else if(!top || top.type==="tee" || top.type==="sweater"){
     s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 246 L148 246 Z" fill="${tc}" ${stroke}/>`;
     s+=`<path d="M176 110 Q190 124 204 110" fill="none" stroke="${shade(tc,.85)}" stroke-width="1"/>`;
@@ -425,7 +425,7 @@ function avatarSVG(look, av, opts={}){
   // מבנה גוף: הרחבה של פלג הגוף העליון והתחתון בנפרד
   const bd=BODY.find(b=>b[0]===av.body)||BODY[1], sU=bd[2], sL=bd[3];
   const g=(k,c)=> k===1||!c ? c : `<g transform="translate(190 0) scale(${k} 1) translate(-190 0)">${c}</g>`;
-  const LEG=.72; // קיצור הרגליים ביחס לגוף
+  const LEG=.80; // קיצור הרגליים ביחס לגוף
   const gl=(k,c)=> !c ? c : `<g transform="translate(190 240) scale(${k} ${LEG}) translate(-190 -240)">${c}</g>`;
   s = s.slice(0,A0)+g(sU,s.slice(A0,A1))+gl(sL,s.slice(A1,L1))+g(sU,s.slice(L1,T1))+gl(sL,s.slice(T1,B1))+g(sU,s.slice(B1));
   // אקססוריז על הראש
