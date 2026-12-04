@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#F4F1EC">
+<meta name="theme-color" content="#EFE9E2">
 <title>הארון שלי</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="הארון שלי">
 <style>
-:root{--bg:#F4F1EC;--card:#fff;--text:#2b2420;--muted:#8a7f76;--line:#e6e0d8;--accent:#9a6b47;--accent-bg:#f1e6dc;--danger:#b3261e;
+:root{--bg:#EFE9E2;--card:#FBF8F4;--text:#2f241d;--muted:#8d8076;--line:#e2d9ce;--accent:#5b4130;--accent-bg:#e7ddd1;--danger:#b3261e;
   --safe-t:env(safe-area-inset-top);--safe-b:env(safe-area-inset-bottom)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"SF Hebrew","Segoe UI",Arial,sans-serif;font-size:16px}
@@ -21,7 +21,7 @@ header{padding:14px 18px 6px;display:flex;align-items:baseline;justify-content:s
 header h1{margin:0;font-size:22px;font-weight:700}
 header .sub{font-size:13px;color:var(--muted)}
 main{padding:6px 16px 20px}
-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(239,233,226,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b);z-index:5}
 nav button{flex:1;background:none;border:0;padding:9px 0 8px;font:inherit;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button .ic{font-size:21px;line-height:1}
@@ -143,6 +143,36 @@ body.look{overflow:hidden}
 .cutprev{width:58px;height:58px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;
   background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px;overflow:hidden}
 .cutprev img{max-width:100%;max-height:100%}
+
+/* ===== עיצוב 2: מסך לוק בסגנון מגזין ===== */
+#view.look{padding:10px 14px 12px;background:linear-gradient(180deg,#EFE9E2 0%,#E6DDD2 100%);transition:background .4s;position:relative}
+#view.look.cold{background:linear-gradient(180deg,#E3ECF2 0%,#EDF1F3 45%,#E9E4DE 100%)}
+.ed-top{display:flex;justify-content:space-between;align-items:center;height:30px;flex:none}
+.seg{display:flex;gap:16px}
+.seg button{border:0;background:none;font:inherit;font-size:14px;color:var(--muted);padding:4px 0;border-bottom:1.5px solid transparent}
+.seg button.on{color:var(--text);font-weight:600;border-color:var(--text)}
+.coldchip{font-size:12px;color:#3f6f8f;background:rgba(255,255,255,.65);border-radius:20px;padding:3px 10px}
+.ed{flex:1;min-height:0;display:grid;grid-template-columns:40% 1fr;gap:6px;position:relative}
+.items{display:flex;flex-direction:column;gap:4px;min-height:0}
+.itm{flex:1;min-height:0;border:0;background:none;padding:0;font:inherit;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:2px}
+.itm .im{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}
+.itm .im img,.itm .im svg{max-width:92%;max-height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px rgba(60,40,20,.16))}
+.itm .im img.raw{border-radius:10px}
+.itm .cap{font-size:11px;color:var(--muted);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itm.add .im{color:var(--muted);font-size:13px;border:1px dashed #cbbcaa;border-radius:14px;width:80%}
+.itm.lock{opacity:.45}
+.accrow{flex:.8;min-height:0;display:flex;gap:4px;align-items:stretch}
+.accrow .itm{flex:1}
+.stagefig{min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+.stagefig svg{height:100%;width:auto;max-width:100%}
+.stagefig .flat{position:absolute;inset:0}
+.snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.snow span{position:absolute;color:#fff;text-shadow:0 0 3px rgba(90,140,180,.6);opacity:.9}
+.bar{display:flex;gap:10px;align-items:center;height:56px;flex:none}
+.circ{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:20px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.circ.on{background:#dcebf5;border-color:#a9cde6}
+.circ .off{filter:grayscale(1);opacity:.55}
+.pill{flex:1;height:52px;border:0;border-radius:26px;background:var(--accent);color:#fff;font:inherit;font-size:16px;font-weight:600;letter-spacing:.2px;box-shadow:0 6px 16px rgba(60,40,25,.25)}
 </style>
 </head>
 <body>
@@ -433,7 +463,7 @@ function render(){
   $("#nav").innerHTML=TABS.map(([k,ic,n])=>`<button data-a="tab" data-v="${k}" class="${S.tab===k?"on":""}"><span class="ic">${ic}</span>${n}</button>`).join("");
   $("#hsub").textContent = S.tab==="closet" ? `${S.items.length} פריטים` : "";
   document.body.classList.toggle("look", S.tab==="look");
-  $("#view").className = S.tab==="look" ? "look" : "";
+  $("#view").className = S.tab==="look" ? ("look"+(S.cold?" cold":"")) : "";
   $("#view").innerHTML = ({look:viewLook, closet:viewCloset, saved:viewSaved, me:viewMe})[S.tab]();
 }
 function thumbOf(it){ return it.photo?`<img src="${it.photo}" alt="">`:itemIcon(it); }
@@ -446,7 +476,6 @@ function clothesHTML(l){
   h+=z(l.shoes, skirt||dress?80:87, 10, 52, 1);
   if(l.outer){ h+=z(l.outer, 6, dress?50:40, 90, 2); h+=z(l.top, 10, dress?58:33, 46, 3); }
   else h+=z(l.top, 7, dress?62:37, 80, 3);
-  (l.acc||[]).slice(0,3).forEach((a,i)=>{ h+=`<div class="z" style="top:${34+i*18}%;height:15%;left:2%;width:24%;z-index:4">${pic(a)}</div>`; });
   if(![l.top,l.bottom,l.outer,l.shoes].some(Boolean)) h+=`<div class="z empty-z" style="inset:0">אין פריטים בלוק</div>`;
   return h+`</div>`;
 }
@@ -465,29 +494,27 @@ function flatHTML(l){
 }
 function viewLook(){
   ensureCurrent(); const l=currentLook(), dress=isDressOn();
-  const slots=CAT_ORDER.map(c=>{
-    if(c==="acc"){ const a=l.acc, n=S.items.filter(i=>i.cat==="acc").length;
-      return `<div class="pslot"><div class="lbl">${CATS.acc.name}${a.length>1?` · ${a.length}`:""}</div>
-        <button class="pick" data-a="picker" data-c="acc"><span class="thumb">${a.length?thumbOf(a[0]):"＋"}</span>
-        <span class="nm ${a.length?"":"mut"}">${a.length?a.map(x=>esc(x.name)).join(", "):n?"בלי אקססוריז":"אין פריטים"}</span></button></div>`; }
-    const it=l[c], locked = c==="bottom" && dress, n=S.items.filter(i=>i.cat===c).length;
-    const label = locked ? "🔒 נבחרה שמלה" : it ? esc(it.name) : c==="outer" ? "בלי עליונית" : n ? "בחירה" : "אין פריטים";
-    return `<div class="pslot ${locked?"locked":""}"><div class="lbl">${CATS[c].name}</div>
-      <button class="pick" data-a="${locked?"":"picker"}" data-c="${c}"><span class="thumb">${it?thumbOf(it):(locked?"🔒":c==="outer"?"—":"＋")}</span>
-      <span class="nm ${it?"":"mut"}">${label}</span></button>
-      ${locked||n===0?"":`<div class="arrs"><button class="mini" data-a="cycle" data-c="${c}" data-d="-1" aria-label="הקודם"><svg viewBox="0 0 10 10" width="11" height="11"><path d="M6.5 1.5 L3 5 L6.5 8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="mini" data-a="cycle" data-c="${c}" data-d="1" aria-label="הבא"><svg viewBox="0 0 10 10" width="11" height="11"><path d="M3.5 1.5 L7 5 L3.5 8.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`}
-    </div>`;
-  }).join("");
-  const flakes = S.cold ? [[8,14],[86,10],[14,52],[80,46],[10,84],[84,82]].map(([x,y],i)=>`<span class="flake" style="left:${x}%;top:${y}%;font-size:${12+(i%3)*4}px">❄</span>`).join("")+`<span class="badge">❄️ קר היום</span>` : "";
-  const V=S.view||"avatar", vb=(k,n)=>`<button class="${V===k?"on":""}" data-a="viewMode" data-v="${k}">${n}</button>`;
-  return `<div class="stage ${V==="flat"?"flatmode":""}">${V==="flat"?`<div class="flatpanel">${flatHTML(l)}</div>`:`<div class="slots">${slots}</div>`}
-    <div class="figure ${S.cold?"cold":""}">${flakes}
-      <div class="vt">${vb("avatar","דמות")}${vb("clothes","בגדים")}${vb("flat","פריסה")}</div>
-      ${V==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div></div>
-    <div class="actions">
-      <button class="act-cold ${S.cold?"on":""}" data-a="cold" aria-pressed="${S.cold}"><span class="i">❄️</span>קר</button>
-      <button class="act-main" data-a="suggest">✨ הציעי לי לוק</button>
-      <button class="act-save" data-a="saveLook"><span class="i">⭐</span>שמירה</button>
+  const pic=it=> (it.cut && it.useCut!==false) ? `<img src="${it.cut}" alt="">` : it.photo ? `<img class="raw" src="${it.photo}" alt="">` : itemIcon(it);
+  const itm=(c,it,f,extra="")=> it
+    ? `<button class="itm" style="flex:${f}" data-a="picker" data-c="${c}"><span class="im">${pic(it)}</span><span class="cap">${esc(it.name)}</span></button>`
+    : `<button class="itm add ${extra}" style="flex:${Math.min(f,.7)}" data-a="${extra?"":"picker"}" data-c="${c}"><span class="im">${extra?"🔒 שמלה":"＋ "+CATS[c].name}</span></button>`;
+  let col="";
+  col+= l.outer ? itm("outer",l.outer,1.2) : itm("outer",null,.5);
+  col+= itm("top",l.top,dress?1.7:1);
+  if(!dress) col+=itm("bottom",l.bottom,1.4);
+  col+= itm("shoes",l.shoes,.6);
+  const acc=l.acc||[];
+  col+=`<div class="accrow">${acc.map(a=>itm("acc",a,1)).join("")}${acc.length<3?`<button class="itm add" style="flex:1" data-a="picker" data-c="acc"><span class="im">＋</span></button>`:""}</div>`;
+  const V=S.view==="clothes"?"clothes":"avatar";
+  const snow = S.cold ? `<div class="snow">${[[6,8,14],[30,3,10],[64,10,16],[90,6,12],[16,40,11],[82,34,15],[50,60,10],[8,78,15],[92,72,11],[40,90,13]].map(([x,y,f])=>`<span style="left:${x}%;top:${y}%;font-size:${f}px">❄</span>`).join("")}</div>` : "";
+  return `<div class="ed-top"><div class="seg"><button class="${V==="avatar"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${V==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים בשקוף</button></div>
+      ${S.cold?`<span class="coldchip">❄ קר היום</span>`:""}</div>
+    <div class="ed"><div class="items">${col}</div>
+      <div class="stagefig">${V==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div>${snow}</div>
+    <div class="bar">
+      <button class="circ ${S.cold?"on":""}" data-a="cold" aria-label="קר היום" aria-pressed="${S.cold}"><span class="${S.cold?"":"off"}">❄️</span></button>
+      <button class="pill" data-a="suggest">הציעי לי לוק ✨</button>
+      <button class="circ" data-a="saveLook" aria-label="שמירת הלוק">🤍</button>
     </div>`;
 }
 function viewCloset(){
