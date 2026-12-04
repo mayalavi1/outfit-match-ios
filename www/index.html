@@ -297,8 +297,8 @@ function avatarSVG(look, av, opts={}){
   const bc=bot?bot.color:"#4a4a4a", btype=dress?"dress":(bot?bot.type:"straight");
   const bare = btype==="dress"||btype==="skirt";
   const hem = btype==="balloon"?490:505;
-  let s=`<svg viewBox="80 20 220 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="הדמות שלך">`;
-  s+=`<ellipse cx="190" cy="530" rx="70" ry="7" fill="#000" opacity=".07"/>`;
+  let s=`<svg viewBox="80 22 220 468" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="הדמות שלך">`;
+  s+=`<ellipse cx="190" cy="481" rx="62" ry="6" fill="#000" opacity=".07"/>`;
   // שיער מאחור (גלי, עם הבהרות)
   const hairL=mix(hair,"#ffffff",.22);
   s+= av.hairLen==="long"
@@ -326,8 +326,8 @@ function avatarSVG(look, av, opts={}){
   if(av.glasses==="round") s+=`<g fill="none" stroke="#3a2a1e" stroke-width="1"><circle cx="182" cy="68.5" r="5.2"/><circle cx="198" cy="68.5" r="5.2"/><path d="M187.2 68 Q190 66.5 192.8 68 M176.8 67.5 L170 66 M203.2 67.5 L210 66"/></g>`;
   if(av.glasses==="square") s+=`<g fill="none" stroke="#3a2a1e" stroke-width="1.1"><rect x="176" y="64.5" width="12" height="8" rx="2"/><rect x="192" y="64.5" width="12" height="8" rx="2"/><path d="M188 67.5 Q190 66.5 192 67.5 M176 67 L170 66 M204 67 L210 66"/></g>`;
   // שיער מלפנים: שביל בצד ופוני שנופל על הלחי
-  s+=`<path d="M168 64 Q166 38 192 37 Q214 39 214 64 Q206 47 192 47 Q181 50 176 60 Q172 59 168 64 Z" fill="${hair}"/>`;
-  s+= av.hairLen==="long" ? `<path d="M178 48 Q186 44 196 45" fill="none" stroke="${hairL}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>` : "";
+  s+=`<path d="M190 37 Q169 38 167 66 Q173 50 190 45 Q207 50 213 66 Q211 38 190 37 Z" fill="${hair}"/>`;
+  s+= av.hairLen==="long" ? `<path d="M176 47 Q182 42 188 41 M204 47 Q198 42 192 41" fill="none" stroke="${hairL}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>` : "";
   const A0=s.length;
   // ידיים
   const longSleeve = top && ["turtleneck","shirt","sweater"].includes(top.type);
@@ -345,9 +345,9 @@ function avatarSVG(look, av, opts={}){
   // חלק עליון
   const stroke = tl?`stroke="#dcd8cf" stroke-width=".8"`:"";
   if(dress){
-    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 236 L252 388 L128 388 L148 236 Z" fill="${tc}" ${stroke}/>`;
+    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 236 L250 366 L130 366 L148 236 Z" fill="${tc}" ${stroke}/>`;
     s+=`<path d="M176 110 Q190 124 204 110" fill="none" stroke="${shade(tc,.85)}" stroke-width="1"/><path d="M149 236 L231 236" stroke="${shade(tc,.85)}" stroke-width="2"/>`;
-    s+=`<path d="M168 245 L158 384 M212 245 L222 384" stroke="${shade(tc,.9)}" stroke-width=".8" fill="none"/>`;
+    s+=`<path d="M168 245 L159 362 M212 245 L221 362" stroke="${shade(tc,.9)}" stroke-width=".8" fill="none"/>`;
   } else if(!top || top.type==="tee" || top.type==="sweater"){
     s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 246 L148 246 Z" fill="${tc}" ${stroke}/>`;
     s+=`<path d="M176 110 Q190 124 204 110" fill="none" stroke="${shade(tc,.85)}" stroke-width="1"/>`;
@@ -425,7 +425,9 @@ function avatarSVG(look, av, opts={}){
   // מבנה גוף: הרחבה של פלג הגוף העליון והתחתון בנפרד
   const bd=BODY.find(b=>b[0]===av.body)||BODY[1], sU=bd[2], sL=bd[3];
   const g=(k,c)=> k===1||!c ? c : `<g transform="translate(190 0) scale(${k} 1) translate(-190 0)">${c}</g>`;
-  s = s.slice(0,A0)+g(sU,s.slice(A0,A1))+g(sL,s.slice(A1,L1))+g(sU,s.slice(L1,T1))+g(sL,s.slice(T1,B1))+g(sU,s.slice(B1));
+  const LEG=.84; // קיצור הרגליים ביחס לגוף
+  const gl=(k,c)=> !c ? c : `<g transform="translate(190 240) scale(${k} ${LEG}) translate(-190 -240)">${c}</g>`;
+  s = s.slice(0,A0)+g(sU,s.slice(A0,A1))+gl(sL,s.slice(A1,L1))+g(sU,s.slice(L1,T1))+gl(sL,s.slice(T1,B1))+g(sU,s.slice(B1));
   // אקססוריז על הראש
   for(const a of accs){ const c=a.color;
     if(a.type==="earrings") s+=`<circle cx="168.5" cy="86" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="211.5" cy="86" r="4" fill="none" stroke="${c}" stroke-width="2"/>`;
