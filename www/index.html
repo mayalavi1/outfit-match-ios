@@ -171,6 +171,7 @@ body.look{overflow:hidden}
 .stagefig .flat{position:absolute;inset:0}
 .snow{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .snow span{position:absolute;color:#fff;text-shadow:0 0 3px rgba(90,140,180,.6);opacity:.9}
+.stagefig .hint{position:absolute;bottom:10px;left:10px;right:10px;font-size:11.5px;line-height:1.5;color:#6e5849;text-align:center;background:rgba(255,255,255,.6);border-radius:10px;padding:5px 8px}
 .bar{display:flex;gap:10px;align-items:center;height:56px;flex:none}
 .circ{width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(255,248,240,.55);font-size:20px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
 .circ.on{background:#dcebf5;border-color:#a9cde6}
@@ -280,7 +281,7 @@ function avatarSVG(look, av, opts={}){
   s+=`<path d="M190.5 70 Q188.6 77 191.4 78" fill="none" stroke="${shade(skin,.82)}" stroke-width="1.1" stroke-linecap="round"/>`;
   s+=`<path d="M184.5 84 Q187.5 82.4 190 83.4 Q192.5 82.4 195.5 84 Q190 88 184.5 84 Z" fill="#b8665b"/>`;
   // שיער מלפנים: שביל בצד ופוני שנופל על הלחי
-  s+=`<path d="M167 68 Q166 38 192 37 Q214 39 214 64 Q206 47 192 47 Q181 50 176 64 Q173 58 167 68 Z" fill="${hair}"/>`;
+  s+=`<path d="M168 64 Q166 38 192 37 Q214 39 214 64 Q206 47 192 47 Q181 50 176 60 Q172 59 168 64 Z" fill="${hair}"/>`;
   s+= av.hairLen==="long" ? `<path d="M178 48 Q186 44 196 45" fill="none" stroke="${hairL}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>` : "";
   const A0=s.length;
   // ידיים
@@ -355,7 +356,7 @@ function avatarSVG(look, av, opts={}){
     const len = out.type==="jacket"?250:276;
     s+=`<path d="M140 120 L118 136 L110 262 L130 264 L144 156 Z" fill="${o2}" stroke="${shade(oc,.68)}" stroke-width=".9" stroke-linejoin="round"/><path d="M240 120 L262 136 L270 262 L250 264 L236 156 Z" fill="${o2}" stroke="${shade(oc,.68)}" stroke-width=".9" stroke-linejoin="round"/>`;
     const ost=`stroke="${shade(oc,.7)}" stroke-width=".9" stroke-linejoin="round"`;
-    s+=`<path d="M140 120 L180 112 L176 150 L172 ${len} L140 ${len} Z" fill="${oc}" ${ost}/><path d="M240 120 L200 112 L204 150 L208 ${len} L240 ${len} Z" fill="${oc}" ${ost}/>`;
+    s+=`<path d="M138 122 Q156 107 182 106 L176 150 L172 ${len} L139 ${len} Z" fill="${oc}" ${ost}/><path d="M242 122 Q224 107 198 106 L204 150 L208 ${len} L241 ${len} Z" fill="${oc}" ${ost}/>`;
     s+=`<path d="M141 126 L141 ${len-2}" stroke="${shade(oc,.82)}" stroke-width="5" opacity=".5"/>`;
     s+=`<path d="M180 112 L166 140 L176 150 L170 168 L178 160 Z M200 112 L214 140 L204 150 L210 168 L202 160 Z" fill="${o3}" stroke="${shade(oc,.78)}" stroke-width=".5"/>`;
     if(out.type==="blazer"){
@@ -521,13 +522,13 @@ function viewLook(){
   if(!dress) col+=itm("bottom",l.bottom,1.4);
   col+= itm("shoes",l.shoes,.6);
   const acc=l.acc||[];
-  col+=`<div class="accrow">${acc.map(a=>itm("acc",a,1)).join("")}${acc.length<3?`<button class="itm add" style="flex:1" data-a="picker" data-c="acc"><span class="im">＋</span></button>`:""}</div>`;
+  col+=`<div class="accrow">${acc.map(a=>itm("acc",a,1)).join("")}${acc.length<3?`<button class="itm add" style="flex:1" data-a="picker" data-c="acc"><span class="im">＋ אקססוריז</span></button>`:""}</div>`;
   const V=S.view==="clothes"?"clothes":"avatar";
   const snow = S.cold ? `<div class="snow">${[[6,8,14],[30,3,10],[64,10,16],[90,6,12],[16,40,11],[82,34,15],[50,60,10],[8,78,15],[92,72,11],[40,90,13]].map(([x,y,f])=>`<span style="left:${x}%;top:${y}%;font-size:${f}px">❄</span>`).join("")}</div>` : "";
   return `<div class="ed-top"><div class="seg"><button class="${V==="avatar"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${V==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים בשקוף</button></div>
       ${S.cold?`<span class="coldchip">❄ קר היום</span>`:""}</div>
     <div class="ed"><div class="items">${col}</div>
-      <div class="stagefig">${V==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div>${snow}</div>
+      <div class="stagefig">${V==="clothes"?clothesHTML(l)+([l.outer,l.top,l.bottom,l.shoes].some(x=>x&&!x.photo)?`<div class="hint">כאן יופיעו התמונות של הבגדים שלך. לפריטים בלי צילום מוצג סמל.</div>`:""):avatarSVG(l,S.avatar)}</div>${snow}</div>
     <div class="bar">
       <button class="circ ${S.cold?"on":""}" data-a="cold" aria-label="קר היום" aria-pressed="${S.cold}"><span class="${S.cold?"":"off"}">❄️</span></button>
       <button class="pill" data-a="suggest">הציעי לי לוק ✨</button>
