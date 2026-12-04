@@ -144,7 +144,7 @@ body.look{overflow:hidden}
 .lockb.on-acc{top:-6px;right:-2px;left:auto;z-index:2}
 .accrow.locked .itm .im{outline:2px solid rgba(74,48,34,.55);outline-offset:-2px;border-radius:12px}
 .circ[disabled]{opacity:.35}
-.bar .circ{width:48px;height:48px}
+.undo{position:absolute;top:10px;left:10px;z-index:6;border:0;border-radius:16px;padding:5px 11px;font:inherit;font-size:12.5px;color:var(--text);background:rgba(255,255,255,.78);box-shadow:0 1px 4px rgba(60,35,20,.15)}
 /* בגדים בשקוף עם נפח */
 .gst{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6% 8% 4%}
 .gst>div{display:flex;justify-content:center;align-items:flex-start;width:100%;position:relative;min-height:0}
@@ -577,10 +577,9 @@ function viewLook(){
   return `<div class="ed-top"><div class="seg"><button class="${V==="avatar"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${V==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים בשקוף</button></div>
       ${S.cold?`<span class="coldchip">❄ קר היום</span>`:""}</div>
     <div class="ed ${V==="clothes"?"solo":""}">${V==="clothes"?"":`<div class="items">${col}</div>`}
-      <div class="stagefig">${V==="clothes"?clothesHTML(l)+([l.outer,l.top,l.bottom,l.shoes].some(x=>x&&!x.photo)?`<div class="hint">הבגדים של הלוק אחד מעל השני, בלי דמות. כשתצלמי את הבגדים שלך יופיעו כאן התמונות שלהם. לחיצה על בגד מחליפה אותו.</div>`:""):avatarSVG(l,S.avatar)}</div>${snow}</div>
+      <div class="stagefig">${S.hist.length?`<button class="undo" data-a="undo" aria-label="חזרה ללוק הקודם">↶ לוק קודם</button>`:""}${V==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div>${snow}</div>
     <div class="bar">
       <button class="circ ${S.cold?"on":""}" data-a="cold" aria-label="קר היום" aria-pressed="${S.cold}"><span class="${S.cold?"":"off"}">❄️</span></button>
-      <button class="circ" data-a="undo" aria-label="הלוק הקודם" ${S.hist.length?"":"disabled"}><span style="font-size:22px;color:var(--text)">↶</span></button>
       <button class="pill" data-a="suggest">הציעי לי לוק ✨</button>
       <button class="circ" data-a="saveLook" aria-label="שמירת הלוק">🤍</button>
     </div>`;
