@@ -261,9 +261,9 @@ const CAT_ORDER = ["outer","top","bottom","shoes","acc"];
 const MAIN = ["outer","top","bottom","shoes"];
 const accGroup = t => (t==="bag"||t==="shoulderbag") ? "bag" : t;
 const PALETTE = [["שחור","#1c1c1c"],["לבן","#f7f5f0"],["שמנת","#ece3d0"],["בז׳","#cdb89e"],["קאמל","#b8875a"],["קוניאק","#8a5a32"],
-  ["חום כהה","#3a2a20"],["אפור","#9a9a9a"],["אפור כהה","#4a4a4a"],["נייבי","#1f2a44"],["ג׳ינס בהיר","#7f9cc0"],["כחול","#3b5bdb"],
+  ["חום","#6f4e37"],["חום כהה","#3a2a20"],["אפור","#9a9a9a"],["אפור כהה","#4a4a4a"],["נייבי","#1f2a44"],["ג׳ינס בהיר","#7f9cc0"],["כחול","#3b5bdb"],
   ["תכלת","#a9cbe8"],["זית","#6b6b3a"],["ירוק","#2f7d4f"],["בורדו","#6d1f2c"],["אדום","#c0392b"],["ורוד","#e8a0b4"],["צהוב","#e0b43c"]];
-const NEUTRALS = new Set(["שחור","לבן","שמנת","בז׳","קאמל","קוניאק","חום כהה","אפור","אפור כהה","נייבי","ג׳ינס בהיר"]);
+const NEUTRALS = new Set(["שחור","לבן","שמנת","בז׳","קאמל","קוניאק","חום","חום כהה","אפור","אפור כהה","נייבי","ג׳ינס בהיר"]);
 const HAIR = [["חום בהיר","#8a6a48"],["חום כהה","#4a3324"],["שחור","#1e1a18"],["בלונד","#d2b072"],["ג׳ינג׳י","#a8532a"],["אפור","#a8a29a"]];
 const BODY = [["slim","רזה",.9,.9],["avg","ממוצע",1,1],["full","מלא",1.12,1.12],["pear","ירכיים רחבות",1,1.16],["broad","כתפיים רחבות",1.12,1]];
 const SKIN = [["#f3d5bf"],["#e8c4a6"],["#d6a57f"],["#b07a52"],["#7d5236"]];
@@ -709,7 +709,7 @@ function viewLook(){
   col+=`<div class="accrow ${S.locks.acc?"locked":""}">${acc.length?`<button class="lockb on-acc ${S.locks.acc?"on":""}" data-a="lock" data-c="acc" aria-label="נעילת אקססוריז">${S.locks.acc?"🔒":"🔓"}</button>`:""}${acc.map(a=>`<button class="itm" style="flex:1" data-a="picker" data-c="acc"><span class="im">${pic(a)}</span><span class="cap">${esc(a.name)}</span></button>`).join("")}${acc.length<3?`<button class="itm add" style="flex:${acc.length?.6:1}" data-a="picker" data-c="acc"><span class="im">${acc.length?"＋":"＋ אקססוריז"}</span></button>`:""}</div>`;
   const V=S.view==="clothes"?"clothes":"avatar";
   return `<div class="ed-top"><div class="seg"><button class="${V==="avatar"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${V==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים בשקוף</button></div>
-      <span class="row" style="gap:6px"><button class="recbtn" data-a="tryStart">📷 בחנות</button>${S.recsOn?`<button class="recbtn" data-a="recs">💡</button>`:""}</span>
+      <span class="row" style="gap:6px">${S.proc&&S.proc.total?`<span class="recbtn" style="opacity:.85">⏳ מעבד תמונות ${S.proc.done}/${S.proc.total}</span>`:""}<button class="recbtn" data-a="tryStart">📷 בחנות</button>${S.recsOn?`<button class="recbtn" data-a="recs">💡</button>`:""}</span>
 </div>
     <div class="ed ${V==="clothes"?"solo":""}">${V==="clothes"?"":`<div class="items">${col}</div>`}
       <div class="stagefig">${S.hist.length?`<button class="undo" data-a="undo" aria-label="חזרה ללוק הקודם">↶</button>`:""}${V==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div></div>
@@ -806,7 +806,7 @@ function closePicker(){ $("#sheet").innerHTML=""; }
 let ED=null;
 function openEditor(it){
   ED = it ? {...it, isNew:false} : {id:uid(), cat:"top", type:"tee", color:"#f7f5f0", name:"", photo:null, isNew:true, autoName:true};
-  if(ED.photo && ED.cutV!==2) analyzePhoto(ED.photo);
+  if(ED.photo && ED.cutV!==3) analyzePhoto(ED.photo);
   drawEditor();
 }
 function autoName(){ return `${CATS[ED.cat].types[ED.type]} ${colorName(ED.color)}`; }
@@ -959,11 +959,31 @@ async function removeBg(src){
   try{
     if(!BGR) BGR=await import("./vendor/bgr.js");
     const blob=await BGR.removeBackground(src,{publicPath:new URL("vendor/bgr-data/",location.href).href,model:"small",output:{format:"image/png"}});
-    const url=URL.createObjectURL(blob); const out=await trimAlpha(url);
-    if(out){ const alpha=await new Promise(r=>{const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob);}); URL.revokeObjectURL(url); return {cut:out,alpha}; }
-    URL.revokeObjectURL(url);
+    let alpha=await new Promise(r=>{const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob);});
+    let flip=false, out=await trimAlpha(alpha);
+    if(out && await hookAtBottom(out)){ alpha=await rotate180(alpha); flip=true; out=await trimAlpha(alpha); }   // צולם הפוך — הקולב למטה
+    if(out) return {cut:out,alpha,flip,model:true};
   }catch(e){ console.warn("bg model failed",e); }
-  return {cut:await makeCutout(src), alpha:null};
+  return {cut:await makeCutout(src), alpha:null, flip:false, model:false};
+}
+// האם יש "וו" צר בתחתית הבגד (= התמונה הפוכה)
+function hookAtBottom(src){
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{
+    const W=img.naturalWidth,H=img.naturalHeight, c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"); x.drawImage(img,0,0);
+    const d=x.getImageData(0,0,W,H).data, rowW=new Int32Array(H);
+    for(let p=0;p<W*H;p++) if(d[p*4+3]>110) rowW[(p/W)|0]++;
+    let maxW=0; for(let j=0;j<H;j++) maxW=Math.max(maxW,rowW[j]);
+    const rows=[]; for(let j=0;j<H;j++) if(rowW[j]>0) rows.push(j); if(!rows.length) return res(false);
+    const top=rows[0], bot=rows[rows.length-1], span=bot-top, band=Math.max(3,Math.round(span*.06));
+    const narrow=(a,b)=>{ let n=0,k=0; for(let j=a;j<=b;j++){ k++; if(rowW[j]>0 && rowW[j]<maxW*.12) n++; } return n/k>.6; };
+    res(narrow(bot-band,bot) && !narrow(top,top+band));
+  }; img.onerror=()=>res(false); img.src=src; });
+}
+function rotate180(src){
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{
+    const c=document.createElement("canvas"); c.width=img.naturalWidth; c.height=img.naturalHeight; const x=c.getContext("2d");
+    x.translate(c.width,c.height); x.rotate(Math.PI); x.drawImage(img,0,0); res(c.toDataURL(src.startsWith("data:image/png")?"image/png":"image/jpeg",.88)); };
+    img.src=src; });
 }
 // חיתוך לגבולות הבגד + הסרת וו קולב (שורות עליונות צרות)
 function trimAlpha(src){
@@ -976,8 +996,11 @@ function trimAlpha(src){
     for(let p=0;p<N;p++){ if(lab[p]||!d[p*4+3]) continue; const L=sizes.length; let qh=0,qt=0; lab[p]=L; q[qt++]=p;
       while(qh<qt){ const c=q[qh++], i=c%W; for(const nb of [i>0?c-1:-1, i<W-1?c+1:-1, c-W, c+W]) if(nb>=0&&nb<N&&!lab[nb]&&d[nb*4+3]){ lab[nb]=L; q[qt++]=nb; } }
       sizes.push(qt); }
-    const big=Math.max(0,...sizes);
-    for(let p=0;p<N;p++) if(lab[p] && sizes[lab[p]]<big*.04) d[p*4+3]=0;
+    const big=Math.max(0,...sizes), bigL=sizes.indexOf(big);
+    // איים שנוגעים בשולי התמונה (רגליים, קצה מיטה) נמחקים; איים קטנים מאוד נמחקים
+    const edge=new Uint8Array(sizes.length);
+    for(let i=0;i<W;i++){ edge[lab[i]]=1; edge[lab[(H-1)*W+i]]=1; } for(let j=0;j<H;j++){ edge[lab[j*W]]=1; edge[lab[j*W+W-1]]=1; }
+    for(let p=0;p<N;p++){ const L=lab[p]; if(L && L!==bigL && (sizes[L]<big*.04 || (edge[L] && sizes[L]<big*.5))) d[p*4+3]=0; }
     const rowW=new Int32Array(H); let kept=0;
     for(let p=0;p<W*H;p++) if(d[p*4+3]>40){ rowW[(p/W)|0]++; kept++; }
     if(kept<W*H*.03){ res(null); return; }
@@ -1003,7 +1026,8 @@ async function analyzePhoto(photo){
   ED.cut=null; ED.useCut=true; ED.cutBusy=true; ED.swatch=null; drawEditor();
   const r=await removeBg(photo);
   if(!ED || ED.photo!==photo) return;
-  ED.cut=r.cut; ED.cutV=2; ED.cutBusy=false;
+  if(r.flip){ ED.photo=await rotate180(photo); photo=ED.photo; }
+  ED.cut=r.cut; ED.cutV=r.model?3:1; ED.cutBusy=false;
   const w=await makeSwatch(photo, r.alpha);
   if(!ED || ED.photo!==photo) return;
   ED.swatch=w.swatch; ED.pattern= !["shoes","acc"].includes(ED.cat) && w.pattern;
@@ -1215,9 +1239,12 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
   }catch(e){ S.items=[]; toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
   render();
   // פריטים שצולמו לפני שהייתה הסרת רקע: מכינים להם גרסה בלי רקע ברקע
-  (async()=>{ let ch=false; for(const it of S.items){ if(!it.photo || it.cutV===2) continue;
-      const r=await removeBg(it.photo); it.cut=r.cut; it.cutV=2; const w=await makeSwatch(it.photo, r.alpha); it.swatch=w.swatch;
+  (async()=>{ let ch=false; const todo=S.items.filter(it=>it.photo && it.cutV!==3); S.proc={done:0,total:todo.length}; if(todo.length) render();
+    for(const it of todo){
+      const r=await removeBg(it.photo); if(r.flip) it.photo=await rotate180(it.photo);
+      it.cut=r.cut; it.cutV=r.model?3:1; const w=await makeSwatch(it.photo, r.alpha); it.swatch=w.swatch; S.proc.done++;
       it.pattern= !["shoes","acc"].includes(it.cat) && w.pattern; ch=true; await save("items"); if(S.tab!=="me") render(); }
+    S.proc=null; if(todo.length) render();
     if(ch){ await save("items"); if(S.tab==="look") render(); } })();
   // עבודה בלי אינטרנט כשהאפליקציה מותקנת במסך הבית
   if(!NATIVE && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
