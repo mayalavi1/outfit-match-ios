@@ -131,6 +131,26 @@ body.look{overflow:hidden}
 .fitem.ph{border:1.5px dashed #cdbfae;border-radius:12px;min-height:34px}
 .vt button{padding:4px 7px}
 
+/* המלצות ורשימת קניות */
+.recbtn{border:0;border-radius:14px;padding:5px 11px;font:inherit;font-size:12.5px;background:rgba(255,248,240,.75);color:var(--text)}
+.rec{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+.rec .ph{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;background:#f7f1ea;border-radius:10px}
+.rec .ph svg{width:80%;height:80%}
+.shop{display:flex;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--line)}
+.shop:last-child{border-bottom:0}
+.shop .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop.done .nm{text-decoration:line-through;color:var(--muted)}
+.chk{width:26px;height:26px;border-radius:8px;border:1.5px solid var(--accent);background:none;color:#fff;font-size:15px;padding:0;flex:none}
+.shop.done .chk{background:var(--accent)}
+.mini2{border:0;background:var(--accent-bg);color:var(--accent);border-radius:9px;padding:5px 9px;font:inherit;font-size:12.5px}
+.rec-ph{width:76px;height:76px;flex:none;border-radius:12px;background:#f7f1ea;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.rec-ph img,.rec-ph svg{max-width:100%;max-height:100%;object-fit:contain}
+.mrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.mt{width:72px;flex:none;text-align:center}
+.mt .ph{width:72px;height:72px;border-radius:10px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.mt .ph img{width:100%;height:100%;object-fit:cover}.mt .ph svg{width:80%;height:80%}
+.mt .t{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sthumb{width:30px;height:30px;object-fit:contain;border-radius:6px;background:#f7f1ea;flex:none}
 /* נעילה וחזרה */
 .itmw{position:relative;min-height:0;display:flex;flex-direction:column}
 .itmw .itm{flex:1}
@@ -257,7 +277,7 @@ const DB = {
   get(k){ return new Promise(res=>{ try{ const q=DB.db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(undefined);}catch(e){res(undefined)} }); },
   set(k,v){ return new Promise((res,rej)=>{ try{ const t=DB.db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>res(); t.onerror=()=>rej(t.error);}catch(e){rej(e)} }); }
 };
-const S = {items:[], avatar:{hair:"#8a6a48", hairLen:"long", skin:"#e8c4a6"}, looks:[], current:{}, cold:true, tab:"look", view:"avatar", locks:{}, hist:[]};
+const S = {items:[], avatar:{hair:"#8a6a48", hairLen:"long", skin:"#e8c4a6"}, looks:[], current:{}, cold:true, tab:"look", view:"avatar", locks:{}, hist:[], recsOn:false, shop:[]};
 // היסטוריה לכפתור "לוק קודם": שומרים את הלוק לפני כל שינוי
 function pushHist(){ S.hist.push(JSON.parse(JSON.stringify(S.current||{}))); if(S.hist.length>30) S.hist.shift(); }
 async function save(...keys){
@@ -514,6 +534,91 @@ function pickAcc(l){
   return out;
 }
 
+/* ---------- המלצות לקנייה (רק כשהמשתמשת הפעילה) ---------- */
+// מאגר פריטי בסיס שאפשר להמליץ עליהם
+const BASICS = [
+  ["outer","blazer","#1c1c1c","בלייזר שחור"],["outer","blazer","#b8875a","בלייזר קאמל"],["outer","blazer","#1f2a44","בלייזר נייבי"],["outer","jacket","#8a5a32","ז׳קט עור קוניאק"],["outer","jacket","#1c1c1c","ז׳קט עור שחור"],
+  ["top","tee","#f7f5f0","טישרט לבנה"],["top","tee","#1c1c1c","טישרט שחורה"],["top","turtleneck","#ece3d0","גולף שמנת"],["top","turtleneck","#1c1c1c","גולף שחור"],
+  ["top","shirt","#f7f5f0","חולצה מכופתרת לבנה"],["top","shirt","#a9cbe8","חולצה מכופתרת תכלת"],["top","sweater","#cdb89e","סוודר בז׳"],["top","sweater","#6d1f2c","סוודר בורדו"],["top","sweater","#1f2a44","סוודר נייבי"],
+  ["bottom","jeans","#1f2a44","ג׳ינס כהה"],["bottom","jeans","#7f9cc0","ג׳ינס בהיר"],["bottom","straight","#1c1c1c","מכנס שחור ישר"],["bottom","wide","#3a2a20","מכנס רחב חום"],["bottom","wide","#ece3d0","מכנס רחב שמנת"],["bottom","skirt","#1c1c1c","חצאית שחורה"],
+  ["shoes","boots","#1c1c1c","מגפונים שחורים"],["shoes","boots","#8a5a32","מגפונים קוניאק"],["shoes","loafers","#1c1c1c","לופרס שחורות"],["shoes","loafers","#3a2a20","לופרס חומות"],["shoes","sneakers","#f7f5f0","סניקרס לבנות"],
+  ["acc","bag","#8a5a32","תיק צד קוניאק"],["acc","bag","#1c1c1c","תיק צד שחור"],["acc","scarf","#b8875a","צעיף קאמל"],["acc","earrings","#c9a24a","עגילי זהב"]
+].map(([cat,type,color,name])=>({cat,type,color,name}));
+const hasLike = b => S.items.some(i=>i.cat===b.cat && i.type===b.type && colorName(i.color)===colorName(b.color))
+                  || S.shop.some(i=>!i.bought && i.cat===b.cat && i.type===b.type && colorName(i.color)===colorName(b.color));
+// כמה לוקים חדשים הפריט יאפשר יחד עם מה שכבר יש בארון
+function lookCount(b){
+  const by=c=>S.items.filter(i=>i.cat===c), pick=c=> b.cat===c ? [b] : by(c);
+  if(b.cat==="acc") return Math.min(by("top").length*by("bottom").length, 20);
+  const tops=pick("top"), bots=pick("bottom"), shoes=pick("shoes"), outs= b.cat==="outer" ? [b] : [null,...by("outer")];
+  let n=0;
+  for(const top of tops) for(const bottom of (top.type==="dress"?[null]:bots)) for(const sh of shoes) for(const outer of outs){
+    if(score({top,bottom,shoes:sh,outer},S.cold)>-50) n++; if(n>=99) return n; }
+  return n;
+}
+function recommend(){
+  const cats=["top","bottom","shoes","outer"], cnt=c=>S.items.filter(i=>i.cat===c).length;
+  const out=[];
+  for(const b of BASICS){
+    if(hasLike(b)) continue;
+    const missingCat = b.cat!=="acc" && cnt(b.cat)===0;
+    const n=lookCount(b);
+    let sc = n + (missingCat?50:0) + (isNeutral(b)?2:0) + Math.random()*.5;
+    if(b.cat==="acc") sc = S.items.length>=4 && !S.items.some(i=>i.cat==="acc"&&accGroup(i.type)===accGroup(b.type)) ? 3+Math.random() : -1;
+    if(sc<=0) continue;
+    const why = missingCat ? `עוד אין לך ${CATS[b.cat].name} בארון` : b.cat==="acc" ? "משלים את רוב הלוקים שלך" : `יוצר ${n} לוקים חדשים עם מה שיש לך`;
+    out.push({...b,sc,why});
+  }
+  // לא יותר מהמלצה אחת לכל קטגוריה, שלוש בסך הכל
+  out.sort((a,b)=>b.sc-a.sc); const seen=new Set(), res=[];
+  for(const r of out){ if(seen.has(r.cat)) continue; seen.add(r.cat); res.push(r); if(res.length===3) break; }
+  return res;
+}
+// "בחנות": בדיקה כמה לוקים פריט חדש יוצר עם מה שיש בבית
+function analyzeCandidate(b){
+  const by=c=>S.items.filter(i=>i.cat===c), pick=c=> b.cat===c ? [b] : by(c);
+  const looks=[];
+  if(b.cat==="acc"){
+    const base=[]; for(const top of by("top")) for(const bottom of (top.type==="dress"?[null]:by("bottom"))) for(const sh of by("shoes")) base.push({top,bottom,shoes:sh,outer:null});
+    base.forEach(l=>{ l.acc=[b]; const sc=score(l,S.cold)+(Math.abs(lum(b.color)-lum(l.shoes.color))<.2?1:0); if(sc>-50) looks.push({l,sc}); });
+  } else {
+    const tops=pick("top"), bots=pick("bottom"), shoes=pick("shoes"), outs= b.cat==="outer" ? [b] : [null,...by("outer")];
+    for(const top of tops) for(const bottom of (top.type==="dress"?[null]:bots)) for(const sh of shoes) for(const outer of outs){
+      const l={top,bottom,shoes:sh,outer,acc:[]}; const sc=score(l,S.cold); if(sc>-50) looks.push({l,sc}); }
+  }
+  looks.sort((a,c)=>c.sc-a.sc);
+  const freq=new Map();
+  for(const {l} of looks) for(const x of [l.top,l.bottom,l.shoes,l.outer]) if(x && x!==b) freq.set(x.id,(freq.get(x.id)||0)+1);
+  const matches=[...freq.entries()].sort((a,c)=>c[1]-a[1]).map(([id])=>itemById(id)).filter(Boolean);
+  const missing=["top","bottom","shoes"].filter(c=>c!==b.cat && by(c).length===0 && !(c==="bottom"&&b.type==="dress"));
+  return {looks, matches, missing};
+}
+function openTryResult(){
+  const b={...ED, id:"try", acc:undefined}; const r=analyzeCandidate(b); window._tryItem=b;
+  const n=r.looks.length, top=r.looks.slice(0,3);
+  const verdict = n>=6 ? "✨ מתאים מאוד לארון שלך" : n>=2 ? "👍 מתאים לכמה דברים שיש לך" : n===1 ? "🤔 מתאים רק ללוק אחד" : "😕 לא מצאתי לו התאמה בארון";
+  $("#sheet").innerHTML=`<div class="sheet-bg"><div class="sheet" data-stop="1">
+    <div class="row" style="gap:12px;margin-bottom:8px"><div class="rec-ph">${b.cut&&b.useCut!==false?`<img src="${b.cut}" alt="">`:b.photo?`<img src="${b.photo}" alt="">`:itemIcon(b)}</div>
+      <div><div style="font-weight:700;font-size:17px">${esc(b.name||autoName())}</div><div style="margin-top:4px">${verdict}</div>
+      <div class="note">${n?`יוצר ${n>=99?"הרבה":n} לוקים עם מה שיש לך בבית`:""}</div></div></div>
+    ${r.missing.length?`<p class="note">אין לך עדיין בארון: ${r.missing.map(c=>CATS[c].name).join(", ")} — אז אי אפשר להרכיב לוק מלא.</p>`:""}
+    ${r.matches.length?`<h2 style="margin-top:10px">מתאים עם<small>${r.matches.length}</small></h2><div class="mrow">${r.matches.slice(0,8).map(x=>`<div class="mt"><div class="ph">${thumbOf(x)}</div><div class="t">${esc(x.name)}</div></div>`).join("")}</div>`:""}
+    ${top.length?`<h2>לוקים לדוגמה</h2><div class="looks">${top.map(({l})=>`<div class="tile">${avatarSVG(l,S.avatar)}</div>`).join("")}</div>`:""}
+    <div class="row" style="margin-top:12px"><button class="btn sec" data-a="tryShop">🛍 לרשימת הקניות</button><button class="btn" data-a="tryBuy">קניתי — לארון</button></div>
+    <button class="btn ghost" data-a="tryBack">חזרה לעריכה</button><button class="btn ghost" data-a="tryClose">סגירה</button>
+  </div></div>`;
+}
+function openRecs(){
+  const recs=recommend();
+  $("#sheet").innerHTML=`<div class="sheet-bg" data-a="closePicker"><div class="sheet" data-stop="1"><h3>💡 מה כדאי להוסיף לארון</h3>
+    ${recs.length?`<p class="note" style="margin:-6px 0 12px">פריטים שאין לך ושיתאימו להרבה לוקים. לפי הארון שלך.</p>`+recs.map((r,i)=>`<div class="rec"><div class="ph">${itemIcon(r)}</div>
+      <div style="flex:1;min-width:0"><div style="font-weight:600">${esc(r.name)}</div><div class="note">${esc(r.why)}</div></div>
+      <button class="btn sec" data-a="shopAdd" data-v="${i}" style="width:auto;padding:9px 12px">＋ לרשימה</button></div>`).join("")
+      :`<div class="empty">אין כרגע המלצות. הארון שלך מכסה את הבסיס 👌</div>`}
+    <button class="btn ghost" data-a="closePicker" style="margin-top:8px">סגירה</button></div></div>`;
+  window._recs=recs;
+}
+
 /* ---------- עזרי ממשק ---------- */
 const $ = s => document.querySelector(s);
 const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -594,6 +699,7 @@ function viewLook(){
   col+=`<div class="accrow ${S.locks.acc?"locked":""}">${acc.length?`<button class="lockb on-acc ${S.locks.acc?"on":""}" data-a="lock" data-c="acc" aria-label="נעילת אקססוריז">${S.locks.acc?"🔒":"🔓"}</button>`:""}${acc.map(a=>`<button class="itm" style="flex:1" data-a="picker" data-c="acc"><span class="im">${pic(a)}</span><span class="cap">${esc(a.name)}</span></button>`).join("")}${acc.length<3?`<button class="itm add" style="flex:${acc.length?.6:1}" data-a="picker" data-c="acc"><span class="im">${acc.length?"＋":"＋ אקססוריז"}</span></button>`:""}</div>`;
   const V=S.view==="clothes"?"clothes":"avatar";
   return `<div class="ed-top"><div class="seg"><button class="${V==="avatar"?"on":""}" data-a="viewMode" data-v="avatar">דמות</button><button class="${V==="clothes"?"on":""}" data-a="viewMode" data-v="clothes">בגדים בשקוף</button></div>
+      <span class="row" style="gap:6px"><button class="recbtn" data-a="tryStart">📷 בחנות</button>${S.recsOn?`<button class="recbtn" data-a="recs">💡</button>`:""}</span>
 </div>
     <div class="ed ${V==="clothes"?"solo":""}">${V==="clothes"?"":`<div class="items">${col}</div>`}
       <div class="stagefig">${S.hist.length?`<button class="undo" data-a="undo" aria-label="חזרה ללוק הקודם">↶</button>`:""}${V==="clothes"?clothesHTML(l):avatarSVG(l,S.avatar)}</div></div>
@@ -604,7 +710,18 @@ function viewLook(){
     </div>`;
 }
 function viewCloset(){
-  let h="";
+  let h=`<button class="btn" data-a="tryStart" style="margin:4px 0 6px">📷 בחנות? צלמי פריט ובדקי אם הוא מתאים לארון</button>`;
+  const open=S.shop.filter(x=>!x.bought), done=S.shop.filter(x=>x.bought);
+  if(S.recsOn || S.shop.length){
+    h+=`<h2>🛍 רשימת קניות<small>${open.length}</small></h2>`;
+    if(S.recsOn) h+=`<button class="btn sec" data-a="recs" style="margin-bottom:10px">💡 המלצות לפי הארון שלי</button>`;
+    h+= S.shop.length ? `<div class="card" style="padding:6px 10px">`+[...open,...done].map(x=>`<div class="shop ${x.bought?"done":""}">
+        <button class="chk" data-a="shopToggle" data-v="${x.id}" aria-label="נקנה">${x.bought?"✓":""}</button>
+        ${x.photo?`<img class="sthumb" src="${x.cut||x.photo}" alt="">`:`<span class="dot" style="background:${x.color}"></span>`}<span class="nm">${esc(x.name)}</span>
+        ${x.bought?`<button class="mini2" data-a="shopToCloset" data-v="${x.id}">לארון</button>`:""}
+        <button class="mini2" data-a="shopDel" data-v="${x.id}" aria-label="מחיקה">✕</button></div>`).join("")+`</div>`
+      : `<p class="note">הרשימה ריקה. פריטים מההמלצות שתבחרי יופיעו כאן.</p>`;
+  }
   for(const c of CAT_ORDER){
     const its=S.items.filter(i=>i.cat===c);
     h+=`<h2>${CATS[c].name}<small>${its.length}</small></h2><div class="grid">`;
@@ -642,6 +759,9 @@ function viewMe(){
     <button class="chip ${a.freckles?"on":""}" data-a="avt" data-k="freckles">נמשים</button><button class="chip ${a.mole?"on":""}" data-a="avt" data-k="mole">חן</button></div>
   <label class="f">מבנה גוף</label><div class="chips">${BODY.map(([k,n])=>`<button class="chip ${(a.body||"avg")===k?"on":""}" data-a="body" data-v="${k}">${n}</button>`).join("")}</div>
   <label class="f">גוון עור</label><div class="chips" style="margin-bottom:0">${SKIN.map(([c])=>`<button class="cchip ${a.skin===c?"on":""}" style="background:${c}" data-a="skin" data-v="${c}" aria-label="גוון"></button>`).join("")}</div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><div><div style="font-weight:700">💡 המלצות לקנייה</div>
+    <div class="note">המלצה על פריטים שאין לך ושיתאימו להרבה לוקים, ורשימת קניות</div></div>
+    <button class="sw ${S.recsOn?"on":""}" data-a="recsToggle" aria-label="המלצות לקנייה"></button></div></div>
   <div class="card"><div style="font-weight:700;margin-bottom:6px">ניקוי הארון</div>
   <p class="note" style="margin:0 0 10px">מחיקת כל הבגדים והלוקים השמורים מהמכשיר. הדמות וההגדרות נשארות.</p>
   <button class="btn danger" data-a="wipe" style="border:1px solid var(--line);background:var(--card)">🗑 מחיקת כל הבגדים</button></div>
@@ -685,7 +805,7 @@ function drawEditor(){
   if(ED.autoName) ED.name=autoName();
   const types=CATS[ED.cat].types, cn=colorName(ED.color);
   $("#sheet").innerHTML=`<div class="sheet-bg" data-a="closeSheet"><div class="sheet" data-stop="1">
-    <h3>${ED.isNew?"פריט חדש":"עריכת פריט"}</h3>
+    <h3>${ED.tryMode?"📷 בחנות: האם זה מתאים לי?":ED.isNew?"פריט חדש":"עריכת פריט"}</h3>
     ${ED.photo ? `<div class="photo-wrap"><div class="photo-box" data-a="pick"><img id="edImg" src="${ED.photo}" alt=""></div>
         ${ED.mark?`<span class="pick-mark" style="left:${ED.mark[0]}%;top:${ED.mark[1]}%;background:${ED.color}"></span>`:""}</div>
       <div class="photo-tools"><span>👆 נגעי בבגד בתמונה כדי לבחור את הצבע שלו</span><button data-a="photo">החלפת תמונה</button></div>
@@ -699,8 +819,8 @@ function drawEditor(){
     <div class="chips">${PALETTE.map(([n,c])=>`<button class="cchip ${cn===n?"on":""}" style="background:${c}" data-a="edColor" data-v="${c}" aria-label="${n}"></button>`).join("")}
       <button class="cchip" style="background:${ED.color};position:relative;overflow:hidden" aria-label="צבע מדויק"><input type="color" value="${ED.color}" data-a="edPick" style="position:absolute;inset:-6px;opacity:0;width:60px;height:60px"></button></div>
     <label class="f">שם (כדאי שם שמבדיל, למשל "ג׳ינס כהה מתרחב")</label><input type="text" id="edName" value="${esc(ED.name)}">
-    <button class="btn" data-a="edSave">שמירה</button>
-    ${ED.isNew?"":`<button class="btn danger" data-a="edDel" style="margin-top:6px">מחיקת הפריט</button>`}
+    ${ED.tryMode?`<button class="btn" data-a="tryCheck">בדיקה מול הארון שלי ✨</button>`:`<button class="btn" data-a="edSave">שמירה</button>`}
+    ${ED.isNew||ED.tryMode?"":`<button class="btn danger" data-a="edDel" style="margin-top:6px">מחיקת הפריט</button>`}
     <button class="btn ghost" data-a="closeSheet">ביטול</button>
   </div></div>`;
   const n=$("#edName"); if(n) n.oninput=()=>{ED.name=n.value; ED.autoName=false;};
@@ -815,7 +935,7 @@ function pickColor(e){
 function downloadBlob(json,fname){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([json],{type:"application/json"})); a.download=fname; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
 function exportBackup(){
   const d=new Date(), dk=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-  const json=JSON.stringify({app:"outfit-match",v:1,at:d.toISOString(),items:S.items,avatar:S.avatar,looks:S.looks,current:S.current});
+  const json=JSON.stringify({app:"outfit-match",v:1,at:d.toISOString(),items:S.items,avatar:S.avatar,looks:S.looks,current:S.current,shop:S.shop});
   const fname=`גיבוי-הארון-שלי-${dk}.json`;
   if(NATIVE && CP.Filesystem && CP.Share){
     CP.Filesystem.writeFile({path:fname,data:json,directory:"CACHE",encoding:"utf8"})
@@ -834,8 +954,8 @@ async function importBackup(file){
     const o=JSON.parse(await file.text());
     if(o.app!=="outfit-match" || !Array.isArray(o.items)) throw new Error("bad");
     if(!confirm(`לשחזר ${o.items.length} פריטים ו-${(o.looks||[]).length} לוקים? הנתונים הנוכחיים במכשיר יוחלפו.`)) return;
-    S.items=o.items; S.avatar=o.avatar||S.avatar; S.looks=o.looks||[]; S.current=o.current||{};
-    await save("items","avatar","looks","current"); toast("השחזור הושלם"); render();
+    S.items=o.items; S.avatar=o.avatar||S.avatar; S.looks=o.looks||[]; S.current=o.current||{}; S.shop=o.shop||S.shop;
+    await save("items","avatar","looks","current","shop"); toast("השחזור הושלם"); render();
   }catch(e){ toast("הקובץ לא תקין — צריך קובץ גיבוי של האפליקציה"); }
 }
 
@@ -894,6 +1014,7 @@ document.addEventListener("click", async e=>{
         cut: ED.photo ? ED.cut : null, useCut: ED.useCut!==false};
       const k=S.items.findIndex(i=>i.id===it.id);
       if(k>=0) S.items[k]=it; else S.items.push(it);
+      if(ED.fromShop){ S.shop=S.shop.filter(x=>x.id!==ED.fromShop); await save("shop"); }
       await save("items"); ED=null; drawEditor(); toast("נשמר בארון"); render(); break; }
     case "edDel":{
       if(!confirm("למחוק את הפריט מהארון?")) return;
@@ -902,6 +1023,23 @@ document.addEventListener("click", async e=>{
       S.current.acc=(S.current.acc||[]).filter(x=>x!==ED.id);
       await save("items","current"); ED=null; drawEditor(); toast("הפריט נמחק"); render(); break; }
     case "export": exportBackup(); break;
+    case "recsToggle": S.recsOn=!S.recsOn; save("recsOn"); render(); toast(S.recsOn?"💡 ההמלצות הופעלו — בלשונית הארון ובמסך הלוק":"ההמלצות כובו"); break;
+    case "recs": openRecs(); break;
+    case "tryStart": openEditor(null); ED.tryMode=true; drawEditor(); $("#photoIn").click(); break;
+    case "tryCheck": if(!S.items.length){ toast("צריך קודם כמה בגדים בארון כדי לבדוק התאמה"); return; } openTryResult(); break;
+    case "tryBack": drawEditor(); break;
+    case "tryClose": ED=null; $("#sheet").innerHTML=""; break;
+    case "tryShop":{ const b=window._tryItem; S.shop.unshift({id:uid(),cat:b.cat,type:b.type,color:b.color,name:b.name||autoName(),photo:b.photo||null,cut:b.cut||null,why:"צולם בחנות",at:Date.now(),bought:false});
+      await save("shop"); toast("נוסף לרשימת הקניות 🛍"); ED=null; $("#sheet").innerHTML=""; render(); break; }
+    case "tryBuy":{ const b=window._tryItem; const it={id:uid(),cat:b.cat,type:b.type,color:b.color,name:(b.name||autoName()).trim(),photo:b.photo,cut:b.photo?b.cut:null,useCut:b.useCut!==false};
+      S.items.push(it); await save("items"); toast("נוסף לארון 🎉"); ED=null; $("#sheet").innerHTML=""; render(); break; }
+    case "shopAdd":{ const r=(window._recs||[])[+v]; if(!r) return;
+      S.shop.unshift({id:uid(),cat:r.cat,type:r.type,color:r.color,name:r.name,why:r.why,at:Date.now(),bought:false});
+      await save("shop"); toast("נוסף לרשימת הקניות 🛍"); openRecs(); if(S.tab==="closet") render(); break; }
+    case "shopToggle":{ const x=S.shop.find(i=>i.id===v); if(x){ x.bought=!x.bought; await save("shop"); render(); } break; }
+    case "shopDel":{ S.shop=S.shop.filter(i=>i.id!==v); await save("shop"); render(); break; }
+    case "shopToCloset":{ const x=S.shop.find(i=>i.id===v); if(!x) return;
+      openEditor(null); Object.assign(ED,{cat:x.cat,type:x.type,color:x.color,name:x.name,autoName:false,fromShop:x.id,photo:x.photo||null,cut:x.cut||null}); drawEditor(); break; }
     case "wipe":{ if(!S.items.length){ toast("הארון כבר ריק"); return; }
       if(!confirm(`למחוק את כל ${S.items.length} הפריטים ואת ${S.looks.length} הלוקים השמורים? אי אפשר לשחזר, אלא מקובץ גיבוי.`)) return;
       S.items=[]; S.looks=[]; S.current={}; S.hist=[]; S.locks={};
@@ -931,6 +1069,8 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
     const cold = await DB.get("cold"); if(typeof cold==="boolean") S.cold=cold;
     S.view = await DB.get("view") || "avatar";
     S.locks = await DB.get("locks") || {};
+    S.recsOn = (await DB.get("recsOn"))===true;
+    S.shop = await DB.get("shop") || [];
     if(!items) await save("items","avatar");
     if(demoRemoved){ const ok=id=>!id||S.items.some(i=>i.id===id);
       for(const c of ["outer","top","bottom","shoes"]) if(!ok(S.current[c])) S.current[c]=null;
