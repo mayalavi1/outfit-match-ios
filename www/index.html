@@ -309,7 +309,7 @@ function colorName(h){
   for(const p of PALETTE){ const d=hex2rgb(p[1]).reduce((s,v,i)=>s+(v-c[i])**2,0); if(d<bd){bd=d;best=p;} }
   return best[0];
 }
-const isNeutral = it => NEUTRALS.has(colorName(it.color)) || it.type==="jeans";
+const isNeutral = it => !it.pattern && (NEUTRALS.has(colorName(it.color)) || it.type==="jeans");
 const lum = h => { const [r,g,b]=hex2rgb(h); return (0.299*r+0.587*g+0.114*b)/255; };
 
 /* ---------- הדמות ---------- */
@@ -317,8 +317,15 @@ function avatarSVG(look, av, opts={}){
   const top=look.top, bot=look.bottom, out=look.outer, sh=look.shoes;
   const skin=av.skin, skinD=shade(skin,.93), hair=av.hair, hairD=shade(hair,.85);
   const tc=top?top.color:"#f7f5f0", tl=lum(tc)>.85;
+  // בד אמיתי מהתמונה כשיש לפריט דוגמה
+  const pfx="f"+Math.random().toString(36).slice(2,7); let fdefs="";
+  const fab=(it,fallback,key)=>{ if(!(it&&it.pattern&&it.swatch)) return fallback;
+    fdefs+=`<pattern id="${pfx}${key}" patternUnits="userSpaceOnUse" width="34" height="34"><image href="${it.swatch}" width="34" height="34" preserveAspectRatio="xMidYMid slice"/></pattern>`;
+    return `url(#${pfx}${key})`; };
+  const tF=fab(top,tc,"t"), tPat=tF!==tc;
   const dress = !!(top && top.type==="dress");
   const bc=bot?bot.color:"#4a4a4a", btype=dress?"dress":(bot?bot.type:"straight");
+  const bF=fab(bot,bc,"b");
   const bare = btype==="dress"||btype==="skirt";
   const hem = btype==="balloon"?490:505;
   let s=`<svg viewBox="80 22 220 446" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="הדמות שלך">`;
@@ -357,8 +364,9 @@ function avatarSVG(look, av, opts={}){
   const longSleeve = top && ["turtleneck","shirt","sweater"].includes(top.type);
   const armL="M142 122 L122 138 L114 262 L132 264 L146 156 Z", armR="M238 122 L258 138 L266 262 L248 264 L234 156 Z";
   if(!out){
-    s+=`<path d="${armL}" fill="${longSleeve?shade(tc,.95):skin}"/><path d="${armR}" fill="${longSleeve?shade(tc,.95):skin}"/>`;
-    if(!longSleeve) s+=`<path d="M142 120 L123 136 L120 172 L140 174 L146 150 Z" fill="${shade(tc,.96)}"/><path d="M238 120 L257 136 L260 172 L240 174 L234 150 Z" fill="${shade(tc,.96)}"/>`;
+    const slv=tPat?tF:shade(tc,.95);
+    s+=`<path d="${armL}" fill="${longSleeve?slv:skin}"/><path d="${armR}" fill="${longSleeve?slv:skin}"/>`;
+    if(!longSleeve) s+=`<path d="M142 120 L123 136 L120 172 L140 174 L146 150 Z" fill="${tPat?tF:shade(tc,.96)}"/><path d="M238 120 L257 136 L260 172 L240 174 L234 150 Z" fill="${tPat?tF:shade(tc,.96)}"/>`;
   }
   s+=`<path d="M115 262 Q114 276 119 283 Q124 287 128 281 Q131 273 130 262 Z" fill="${skin}"/><path d="M250 262 Q249 273 252 281 Q256 287 261 283 Q266 276 265 262 Z" fill="${skin}"/>`;
   const A1=s.length;
@@ -369,17 +377,17 @@ function avatarSVG(look, av, opts={}){
   // חלק עליון
   const stroke = tl?`stroke="#dcd8cf" stroke-width=".8"`:"";
   if(dress){
-    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 236 L248 356 L132 356 L148 236 Z" fill="${tc}" ${stroke}/>`;
+    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 236 L248 356 L132 356 L148 236 Z" fill="${tF}" ${stroke}/>`;
     s+=`<path d="M176 110 Q190 124 204 110" fill="none" stroke="${shade(tc,.85)}" stroke-width="1"/><path d="M149 236 L231 236" stroke="${shade(tc,.85)}" stroke-width="2"/>`;
     s+=`<path d="M168 245 L160 352 M212 245 L220 352" stroke="${shade(tc,.9)}" stroke-width=".8" fill="none"/>`;
   } else if(!top || top.type==="tee" || top.type==="sweater"){
-    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 246 L148 246 Z" fill="${tc}" ${stroke}/>`;
+    s+=`<path d="M142 120 Q166 110 176 110 Q190 124 204 110 Q214 110 238 120 L232 246 L148 246 Z" fill="${tF}" ${stroke}/>`;
     s+=`<path d="M176 110 Q190 124 204 110" fill="none" stroke="${shade(tc,.85)}" stroke-width="1"/>`;
     if(top&&top.type==="sweater") s+=`<path d="M150 236 L230 236" stroke="${shade(tc,.85)}" stroke-width="5"/>`;
   } else if(top.type==="turtleneck"){
-    s+=`<path d="M142 120 Q190 108 238 120 L232 246 L148 246 Z" fill="${tc}" ${stroke}/><rect x="177" y="96" width="26" height="22" rx="6" fill="${shade(tc,.92)}"/>`;
+    s+=`<path d="M142 120 Q190 108 238 120 L232 246 L148 246 Z" fill="${tF}" ${stroke}/><rect x="177" y="96" width="26" height="22" rx="6" fill="${shade(tc,.92)}"/>`;
   } else if(top.type==="shirt"){
-    s+=`<path d="M142 120 Q166 110 178 108 L190 130 L202 108 Q214 110 238 120 L232 246 L148 246 Z" fill="${tc}" ${stroke}/>`;
+    s+=`<path d="M142 120 Q166 110 178 108 L190 130 L202 108 Q214 110 238 120 L232 246 L148 246 Z" fill="${tF}" ${stroke}/>`;
     s+=`<path d="M178 108 L170 122 L188 128 Z M202 108 L210 122 L192 128 Z" fill="${shade(tc,.92)}"/><line x1="190" y1="130" x2="190" y2="244" stroke="${shade(tc,.8)}" stroke-width="1"/>`;
   }
   const T1=s.length;
@@ -387,17 +395,17 @@ function avatarSVG(look, av, opts={}){
   const bD=shade(bc,.75);
   if(btype==="dress"){
   } else if(btype==="skirt"){
-    s+=`<path d="M152 238 L228 238 L250 388 L130 388 Z" fill="${bc}" stroke="${shade(bc,.7)}" stroke-width=".8" stroke-linejoin="round"/><path d="M152 244 L228 244" stroke="${bD}" stroke-width="2"/>`;
+    s+=`<path d="M152 238 L228 238 L250 388 L130 388 Z" fill="${bF}" stroke="${shade(bc,.7)}" stroke-width=".8" stroke-linejoin="round"/><path d="M152 244 L228 244" stroke="${bD}" stroke-width="2"/>`;
     s+=`<path d="M170 250 L160 384 M190 250 L190 386 M210 250 L220 384" stroke="${bD}" stroke-width=".8" fill="none"/>`;
   } else if(btype==="balloon"){
-    s+=`<path d="M152 240 Q122 330 136 420 Q144 470 160 490 L184 490 Q188 400 190 300 Q192 400 196 490 L220 490 Q236 470 244 420 Q258 330 228 240 Z" fill="${bc}" stroke="${shade(bc,.7)}" stroke-width=".8" stroke-linejoin="round"/>`;
+    s+=`<path d="M152 240 Q122 330 136 420 Q144 470 160 490 L184 490 Q188 400 190 300 Q192 400 196 490 L220 490 Q236 470 244 420 Q258 330 228 240 Z" fill="${bF}" stroke="${shade(bc,.7)}" stroke-width=".8" stroke-linejoin="round"/>`;
     s+=`<path d="M160 260 Q146 360 166 480 M220 260 Q234 360 214 480" fill="none" stroke="${bD}" stroke-width=".8"/>`;
     s+=`<rect x="162" y="490" width="20" height="10" fill="${skin}"/><rect x="198" y="490" width="20" height="10" fill="${skin}"/>`;
   } else if(btype==="wide"){
-    s+=`<path d="M152 240 L228 240 L246 505 L196 505 L190 300 L184 505 L134 505 Z" fill="${bc}" stroke="${shade(bc,.7)}" stroke-width=".8" stroke-linejoin="round"/>`;
+    s+=`<path d="M152 240 L228 240 L246 505 L196 505 L190 300 L184 505 L134 505 Z" fill="${bF}" stroke="${shade(bc,.7)}" stroke-width=".8" stroke-linejoin="round"/>`;
     s+=`<line x1="168" y1="250" x2="160" y2="500" stroke="${bD}" stroke-width=".8"/><line x1="212" y1="250" x2="220" y2="500" stroke="${bD}" stroke-width=".8"/>`;
   } else {
-    s+=`<path d="M152 240 L228 240 L232 505 L194 505 L190 300 L186 505 L148 505 Z" fill="${bc}" stroke="${shade(bc,.7)}" stroke-width=".8" stroke-linejoin="round"/>`;
+    s+=`<path d="M152 240 L228 240 L232 505 L194 505 L190 300 L186 505 L148 505 Z" fill="${bF}" stroke="${shade(bc,.7)}" stroke-width=".8" stroke-linejoin="round"/>`;
     if(btype==="jeans"){
       const st=`stroke="#c9a24a" stroke-width=".7" stroke-dasharray="2 2" fill="none"`;
       s+=`<path d="M152 246 L228 246 M154 252 Q164 264 176 254 M226 252 Q216 264 204 254 M150 290 L149 502 M230 290 L231 502" ${st}/>`;
@@ -421,11 +429,11 @@ function avatarSVG(look, av, opts={}){
   const B1=s.length;
   // עליונית
   if(out){
-    const oc=out.color, o1=shade(oc,.95), o2=shade(oc,.9), o3=shade(oc,.84);
+    const oc=out.color, o1=shade(oc,.95), oF=fab(out,oc,"o"), o2=oF!==oc?oF:shade(oc,.9), o3=shade(oc,.84);
     const len = out.type==="jacket"?250:276;
     s+=`<path d="M140 120 L118 136 L110 262 L130 264 L144 156 Z" fill="${o2}" stroke="${shade(oc,.68)}" stroke-width=".9" stroke-linejoin="round"/><path d="M240 120 L262 136 L270 262 L250 264 L236 156 Z" fill="${o2}" stroke="${shade(oc,.68)}" stroke-width=".9" stroke-linejoin="round"/>`;
     const ost=`stroke="${shade(oc,.7)}" stroke-width=".9" stroke-linejoin="round"`;
-    s+=`<path d="M138 122 Q156 107 182 106 L176 150 L172 ${len} L139 ${len} Z" fill="${oc}" ${ost}/><path d="M242 122 Q224 107 198 106 L204 150 L208 ${len} L241 ${len} Z" fill="${oc}" ${ost}/>`;
+    s+=`<path d="M138 122 Q156 107 182 106 L176 150 L172 ${len} L139 ${len} Z" fill="${oF}" ${ost}/><path d="M242 122 Q224 107 198 106 L204 150 L208 ${len} L241 ${len} Z" fill="${oF}" ${ost}/>`;
     s+=`<path d="M141 126 L141 ${len-2}" stroke="${shade(oc,.82)}" stroke-width="5" opacity=".5"/>`;
     s+=`<path d="M180 112 L166 140 L176 150 L170 168 L178 160 Z M200 112 L214 140 L204 150 L210 168 L202 160 Z" fill="${o3}" stroke="${shade(oc,.78)}" stroke-width=".5"/>`;
     if(out.type==="blazer"){
@@ -457,7 +465,7 @@ function avatarSVG(look, av, opts={}){
     if(a.type==="earrings") s+=`<circle cx="168.5" cy="86" r="4" fill="none" stroke="${c}" stroke-width="2"/><circle cx="211.5" cy="86" r="4" fill="none" stroke="${c}" stroke-width="2"/>`;
     if(a.type==="hat") s+=`<path d="M166 58 Q166 27 190 26 Q214 27 214 58 Z" fill="${c}"/><rect x="163" y="51" width="54" height="12" rx="5" fill="${shade(c,.85)}"/><circle cx="190" cy="24" r="6" fill="${shade(c,.95)}"/>`;
   }
-  return s+`</svg>`;
+  return s+(fdefs?`<defs>${fdefs}</defs>`:"")+`</svg>`;
 }
 // סמל קטן של פריט (כשאין צילום)
 function itemIcon(it){
@@ -488,6 +496,7 @@ function score(l, cold){
   const parts=[l.top,l.bottom,l.outer,l.shoes].filter(Boolean);
   const acc=parts.filter(p=>!isNeutral(p)).length;
   if(acc>1) return -99;
+  if(parts.filter(p=>p.pattern).length>1) return -99;   // שתי דוגמאות באותו לוק מתנגשות
   let sc=Math.random()*1.5;
   if(l.bottom){ const tn=colorName(l.top.color), bn=colorName(l.bottom.color); if(tn===bn && !isNeutral(l.top)) sc-=3; }
   if(acc===1) sc+=.6;
@@ -510,6 +519,7 @@ function suggest(){
   for(const top of tops) for(const bottom of (top.type==="dress"?[null]:bots)) for(const sh of shoes) for(const outer of outs){
     const l={top,bottom,shoes:sh,outer}; const v=score(l,S.cold);
     const same = S.current.top===top.id&&(S.current.bottom||null)===(bottom?bottom.id:null)&&S.current.shoes===sh.id&&(S.current.outer||null)===(outer?outer.id:null);
+    if(v<=-50) continue;
     if(!same && v>bs){bs=v;best=l;}
     if(same && v>bs && Object.values(L).filter(Boolean).length>=4){bs=v;best=l;}
   }
@@ -796,7 +806,7 @@ function closePicker(){ $("#sheet").innerHTML=""; }
 let ED=null;
 function openEditor(it){
   ED = it ? {...it, isNew:false} : {id:uid(), cat:"top", type:"tee", color:"#f7f5f0", name:"", photo:null, isNew:true, autoName:true};
-  if(ED.photo && ED.cut===undefined){ ED.cutBusy=true; const ph=ED.photo; makeCutout(ph).then(c=>{ if(ED&&ED.photo===ph){ ED.cut=c; ED.cutBusy=false; drawEditor(); } }); }
+  if(ED.photo && ED.cutV!==2) analyzePhoto(ED.photo);
   drawEditor();
 }
 function autoName(){ return `${CATS[ED.cat].types[ED.type]} ${colorName(ED.color)}`; }
@@ -808,9 +818,9 @@ function drawEditor(){
     <h3>${ED.tryMode?"📷 בחנות: האם זה מתאים לי?":ED.isNew?"פריט חדש":"עריכת פריט"}</h3>
     ${ED.photo ? `<div class="photo-wrap"><div class="photo-box" data-a="pick"><img id="edImg" src="${ED.photo}" alt=""></div>
         ${ED.mark?`<span class="pick-mark" style="left:${ED.mark[0]}%;top:${ED.mark[1]}%;background:${ED.color}"></span>`:""}</div>
-      <div class="photo-tools"><span>👆 נגעי בבגד בתמונה כדי לבחור את הצבע שלו</span><button data-a="photo">החלפת תמונה</button></div>
+      <div class="photo-tools"><span>👆 נגעי בבגד בתמונה כדי לבחור את הצבע שלו</span><span class="row" style="gap:12px"><button data-a="rot">↻ סיבוב</button><button data-a="photo">החלפה</button></span></div>
       <div class="cutrow"><div class="cutprev">${ED.cutBusy?"…":ED.cut?`<img src="${ED.cut}" alt="">`:"—"}</div>
-        <div style="flex:1;font-size:13px;line-height:1.5">${ED.cutBusy?"מסירה את הרקע…":ED.cut?"<b>בלי רקע</b> — כך הבגד יופיע בתצוגת הבגדים":"לא הצלחתי להסיר את הרקע. בתצוגת הבגדים תוצג התמונה כמו שהיא. כדאי לצלם על רקע חלק."}</div>
+        <div style="flex:1;font-size:13px;line-height:1.5">${ED.cutBusy?"מסירה את הרקע… בפעם הראשונה זה לוקח עד חצי דקה":ED.cut?"<b>בלי רקע</b> — כך הבגד יופיע בתצוגת הבגדים":`לא הצלחתי להסיר את הרקע. <button class="mini2" data-a="reCut">נסי שוב</button>`}</div>
         ${ED.cut&&!ED.cutBusy?`<button class="sw ${ED.useCut!==false?"on":""}" data-a="useCut" aria-label="להשתמש בתמונה בלי רקע"></button>`:""}</div>`
       : `<button class="photo-box" data-a="photo">📷 צילום או בחירת תמונה</button>`}
     <label class="f">קטגוריה</label><div class="chips">${CAT_ORDER.map(c=>`<button class="chip ${ED.cat===c?"on":""}" data-a="edCat" data-v="${c}">${CATS[c].name}</button>`).join("")}</div>
@@ -818,6 +828,7 @@ function drawEditor(){
     <label class="f">צבע${ED.photo?" (זוהה מהתמונה, אפשר לתקן)":""}: <b style="color:var(--text)">${cn}</b></label>
     <div class="chips">${PALETTE.map(([n,c])=>`<button class="cchip ${cn===n?"on":""}" style="background:${c}" data-a="edColor" data-v="${c}" aria-label="${n}"></button>`).join("")}
       <button class="cchip" style="background:${ED.color};position:relative;overflow:hidden" aria-label="צבע מדויק"><input type="color" value="${ED.color}" data-a="edPick" style="position:absolute;inset:-6px;opacity:0;width:60px;height:60px"></button></div>
+    ${ED.photo&&ED.cat!=="acc"&&ED.cat!=="shoes"?`<label class="f">דוגמה</label><div class="chips"><button class="chip ${ED.pattern?"on":""}" data-a="edPattern">${ED.pattern?"✓ ":""}יש דוגמה / פסים — להציג את הבד על הדמות</button></div>`:""}
     <label class="f">שם (כדאי שם שמבדיל, למשל "ג׳ינס כהה מתרחב")</label><input type="text" id="edName" value="${esc(ED.name)}">
     ${ED.tryMode?`<button class="btn" data-a="tryCheck">בדיקה מול הארון שלי ✨</button>`:`<button class="btn" data-a="edSave">שמירה</button>`}
     ${ED.isNew||ED.tryMode?"":`<button class="btn danger" data-a="edDel" style="margin-top:6px">מחיקת הפריט</button>`}
@@ -876,6 +887,128 @@ function makeCutout(src){
     };
     img.onerror=()=>res(null); img.src=src;
   });
+}
+// דגימת בד ממרכז הבגד + זיהוי אם יש דוגמה (פסים, משבצות, הדפס)
+function makeSwatch(photo, alphaSrc){
+  // מוצאים ריבוע שכולו בגד (לפי המסכה של הסרת הרקע) ודוגמים ממנו את הבד מהתמונה המקורית
+  const load=u=>new Promise(r=>{ if(!u) return r(null); const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=u; });
+  return Promise.all([load(photo),load(alphaSrc)]).then(([img,am])=>{
+    if(!img) return {swatch:null,pattern:false,color:null};
+    const W=img.naturalWidth,H=img.naturalHeight, side=Math.max(12,Math.round(Math.min(W,H)*.24));
+    let best=null, found=false, cands=[], medianSd;
+    if(am){
+      const pc=document.createElement("canvas"); pc.width=W; pc.height=H; const px=pc.getContext("2d"); px.drawImage(img,0,0); const pd=px.getImageData(0,0,W,H).data;
+      const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"); x.drawImage(am,0,0,W,H);
+      const d=x.getImageData(0,0,W,H).data, step=Math.max(4,Math.round(side/4)); let bd=1e9;
+      // רקע = שקוף שמחובר לשולי התמונה; "חורים" שקופים בתוך הבגד (פסים לבנים) נחשבים בגד
+      const N=W*H, bg=new Uint8Array(N), q=new Int32Array(N); let qh=0,qt=0;
+      // "סגירה" של המסכה: ממלאת רווחים צרים (כמו פסים בהירים שהוסרו) בלי למלא רווחים רחבים (בין הרגליים)
+      let mk=new Uint8Array(N); for(let p=0;p<N;p++) mk[p]=d[p*4+3]>128?1:0;
+      const r=Math.max(3,Math.round(Math.min(W,H)*.03));
+      const pass=(src,horiz,dil)=>{ const out=new Uint8Array(N);
+        for(let a=0;a<(horiz?H:W);a++){ const len=horiz?W:H; const idx=t=> horiz? a*W+t : t*W+a;
+          let cnt=0; for(let t=0;t<Math.min(r,len);t++) cnt+=src[idx(t)];
+          for(let t=0;t<len;t++){ if(t+r<len) cnt+=src[idx(t+r)]; if(t-r-1>=0) cnt-=src[idx(t-r-1)];
+            const win=Math.min(len-1,t+r)-Math.max(0,t-r)+1; out[idx(t)]= dil ? (cnt>0?1:0) : (cnt===win?1:0); } }
+        return out; };
+      mk=pass(pass(mk,true,true),false,true); mk=pass(pass(mk,true,false),false,false);
+      const add=p=>{ if(!bg[p] && !mk[p]){ bg[p]=1; q[qt++]=p; } };
+      for(let i=0;i<W;i++){add(i);add((H-1)*W+i);} for(let j=0;j<H;j++){add(j*W);add(j*W+W-1);}
+      while(qh<qt){ const p=q[qh++], i=p%W; if(i>0)add(p-1); if(i<W-1)add(p+1); if(p>=W)add(p-W); if(p<N-W)add(p+W); }
+      for(let y=0;y+side<=H;y+=step) for(let xx=0;xx+side<=W;xx+=step){
+        let op=0,n=0; for(let j=y;j<y+side;j+=3) for(let i=xx;i<xx+side;i+=3){ n++; if(!bg[j*W+i]) op++; }
+        if(op/n<.98) continue;
+        // הריבוע הכי "אחיד" — כך בגד חלק לא ייחשב בטעות כבעל דוגמה; בגד עם פסים יישאר עם פסים בכל ריבוע
+        // כמה פעמים האור מתחלף בין כהה לבהיר לאורך קווים בריבוע: פסים/משבצות/הדפס = הרבה, בגד חלק = כמעט אף פעם
+        const Lp=(i,j)=>{ const o=(j*W+i)*4; return .299*pd[o]+.587*pd[o+1]+.114*pd[o+2]; };
+        let mean=0,k=0; for(let j=y;j<y+side;j+=4) for(let i=xx;i<xx+side;i+=4){ mean+=Lp(i,j); k++; } mean/=k;
+        const trans=(get,len)=>{ let st=0,t=0; for(let u=0;u<len;u+=2){ const v=get(u); const ns= v>mean+14?1: v<mean-14?-1: st; if(st && ns!==st) t++; st=ns; } return t; };
+        let tr=0; for(const f of [.25,.5,.75]){ const cx=xx+Math.round(side*f), cy=y+Math.round(side*f);
+          tr=Math.max(tr, trans(u=>Lp(cx,y+u),side), trans(u=>Lp(xx+u,cy),side)); }
+        const dist=Math.hypot(xx+side/2-W/2, y+side/2-H*.42);
+        cands.push({x:xx,y,sd:tr,dist});
+      }
+    }
+    if(cands.length){
+      // הבד "האופייני": סטיית האור החציונית על פני כל הבגד, וריבוע קרוב למרכז שמייצג אותה
+      const sds=cands.map(c=>c.sd).sort((a,b)=>a-b), medSd=sds[sds.length>>1];
+      let bd2=1e9; for(const c of cands){ const v=Math.abs(c.sd-medSd)*3+c.dist*.05; if(v<bd2){bd2=v;best=[c.x,c.y];} }
+      found=true; medianSd=medSd;
+    }
+    if(!best) best=[(W-side)/2,(H-side)/2];
+    const S0=72, sc=document.createElement("canvas"); sc.width=S0; sc.height=S0; const sx=sc.getContext("2d");
+    sx.drawImage(img,best[0],best[1],side,side,0,0,S0,S0);
+    const q=sx.getImageData(0,0,S0,S0).data; let n=0,m=0,m2=0; const bins={}, R=[],G=[],B=[];
+    for(let i=0;i<q.length;i+=4){ const L=.299*q[i]+.587*q[i+1]+.114*q[i+2]; n++; m+=L; m2+=L*L; R.push(q[i]);G.push(q[i+1]);B.push(q[i+2]);
+      const k=(q[i]>>6)+","+(q[i+1]>>6)+","+(q[i+2]>>6); bins[k]=(bins[k]||0)+1; }
+    const mean=m/n, std=Math.sqrt(Math.max(0,m2/n-mean*mean)), big=Object.values(bins).filter(v=>v>n*.15).length;
+    const med=a=>{a.sort((u,v)=>u-v);return a[a.length>>1];};
+    const pattern = found && (medianSd!==undefined ? medianSd>=5 : (std>34 || (big>=2 && std>22)));
+    let color = found ? rgb2hex([med(R),med(G),med(B)]) : null;
+    if(pattern){ // בבגד עם דוגמה: הצבע הבולט (לא הלבן של הרקע של הדוגמה)
+      const acc={}; for(let i=0;i<R.length;i++){ const k=(R[i]>>6)+","+(G[i]>>6)+","+(B[i]>>6); const a=acc[k]||(acc[k]=[0,0,0,0]); a[0]+=R[i];a[1]+=G[i];a[2]+=B[i];a[3]++; }
+      const bs=Object.values(acc).sort((u,v)=>v[3]-u[3]).map(a=>rgb2hex([a[0]/a[3],a[1]/a[3],a[2]/a[3]]));
+      color = (lum(bs[0])>.82 && bs[1]) ? bs[1] : bs[0];
+    }
+    return {swatch:sc.toDataURL("image/jpeg",.8), pattern, color};
+  });
+}
+// הסרת רקע עם מודל שרץ במכשיר (נטען פעם אחת מהאתר, ואז עובד גם בלי אינטרנט); אם נכשל — השיטה הפשוטה
+let BGR=null;
+async function removeBg(src){
+  try{
+    if(!BGR) BGR=await import("./vendor/bgr.js");
+    const blob=await BGR.removeBackground(src,{publicPath:new URL("vendor/bgr-data/",location.href).href,model:"small",output:{format:"image/png"}});
+    const url=URL.createObjectURL(blob); const out=await trimAlpha(url);
+    if(out){ const alpha=await new Promise(r=>{const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob);}); URL.revokeObjectURL(url); return {cut:out,alpha}; }
+    URL.revokeObjectURL(url);
+  }catch(e){ console.warn("bg model failed",e); }
+  return {cut:await makeCutout(src), alpha:null};
+}
+// חיתוך לגבולות הבגד + הסרת וו קולב (שורות עליונות צרות)
+function trimAlpha(src){
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{
+    const W=img.naturalWidth,H=img.naturalHeight, cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+    const x=cv.getContext("2d"); x.drawImage(img,0,0); const id=x.getImageData(0,0,W,H), d=id.data;
+    // ניקוי לכלוך: שקיפות חלשה = רקע, ומחיקת "איים" קטנים שאינם מחוברים לבגד
+    const N=W*H, lab=new Int32Array(N), q=new Int32Array(N), sizes=[0];
+    for(let p=0;p<N;p++) if(d[p*4+3]<110) d[p*4+3]=0;
+    for(let p=0;p<N;p++){ if(lab[p]||!d[p*4+3]) continue; const L=sizes.length; let qh=0,qt=0; lab[p]=L; q[qt++]=p;
+      while(qh<qt){ const c=q[qh++], i=c%W; for(const nb of [i>0?c-1:-1, i<W-1?c+1:-1, c-W, c+W]) if(nb>=0&&nb<N&&!lab[nb]&&d[nb*4+3]){ lab[nb]=L; q[qt++]=nb; } }
+      sizes.push(qt); }
+    const big=Math.max(0,...sizes);
+    for(let p=0;p<N;p++) if(lab[p] && sizes[lab[p]]<big*.04) d[p*4+3]=0;
+    const rowW=new Int32Array(H); let kept=0;
+    for(let p=0;p<W*H;p++) if(d[p*4+3]>40){ rowW[(p/W)|0]++; kept++; }
+    if(kept<W*H*.03){ res(null); return; }
+    let maxW=0; for(let j=0;j<H;j++) if(rowW[j]>maxW) maxW=rowW[j];
+    let first=0; while(first<H && rowW[first]<maxW*.15) first++; if(first>H*.35) first=0;
+    for(let p=0;p<first*W;p++) d[p*4+3]=0;
+    let x0=W,y0=H,x1=0,y1=0;
+    for(let p=0;p<W*H;p++) if(d[p*4+3]>40){ const i=p%W,j=(p/W)|0; if(i<x0)x0=i; if(i>x1)x1=i; if(j<y0)y0=j; if(j>y1)y1=j; }
+    x.putImageData(id,0,0);
+    const o=document.createElement("canvas"); o.width=x1-x0+1; o.height=y1-y0+1;
+    o.getContext("2d").drawImage(cv,x0,y0,o.width,o.height,0,0,o.width,o.height); res(o.toDataURL("image/png"));
+  }; img.onerror=()=>res(null); img.src=src; });
+}
+// סיבוב התמונה ב-90°
+function rotate90(src){
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{
+    const cv=document.createElement("canvas"); cv.width=img.naturalHeight; cv.height=img.naturalWidth; const x=cv.getContext("2d");
+    x.translate(cv.width,0); x.rotate(Math.PI/2); x.drawImage(img,0,0); res(cv.toDataURL("image/jpeg",.85)); };
+    img.src=src; });
+}
+// אחרי צילום/סיבוב: צבע, הסרת רקע, דגימת בד
+async function analyzePhoto(photo){
+  ED.cut=null; ED.useCut=true; ED.cutBusy=true; ED.swatch=null; drawEditor();
+  const r=await removeBg(photo);
+  if(!ED || ED.photo!==photo) return;
+  ED.cut=r.cut; ED.cutV=2; ED.cutBusy=false;
+  const w=await makeSwatch(photo, r.alpha);
+  if(!ED || ED.photo!==photo) return;
+  ED.swatch=w.swatch; ED.pattern= !["shoes","acc"].includes(ED.cat) && w.pattern;
+  if(w.color && !ED.mark) ED.color=w.color;   // צבע מהבד עצמו, אלא אם בחרת בנגיעה
+  drawEditor();
 }
 // הקטנת תמונה וזיהוי הצבע העיקרי (בלי שרת, הכל במכשיר)
 function processPhoto(file){
@@ -1007,11 +1140,14 @@ document.addEventListener("click", async e=>{
     case "edCat": ED.cat=v; ED.type=Object.keys(CATS[v].types)[0]; drawEditor(); break;
     case "edType": ED.type=v; drawEditor(); break;
     case "useCut": ED.useCut = ED.useCut===false; drawEditor(); break;
+    case "edPattern": ED.pattern=!ED.pattern; drawEditor(); break;
+    case "rot":{ if(!ED||!ED.photo) return; ED.photo=await rotate90(ED.photo); ED.mark=null; analyzePhoto(ED.photo); break; }
+    case "reCut":{ if(!ED||!ED.photo) return; analyzePhoto(ED.photo); break; }
     case "viewMode": S.view=v; save("view"); render(); break;
     case "edColor": ED.color=v; drawEditor(); break;
     case "edSave":{
       const it={id:ED.id,cat:ED.cat,type:ED.type,color:ED.color,name:(ED.name||autoName()).trim(),photo:ED.photo,
-        cut: ED.photo ? ED.cut : null, useCut: ED.useCut!==false};
+        cut: ED.photo ? ED.cut : null, useCut: ED.useCut!==false, swatch: ED.photo?ED.swatch||null:null, pattern: !!(ED.photo&&ED.pattern&&!["shoes","acc"].includes(ED.cat)), cutV: ED.cutV||1};
       const k=S.items.findIndex(i=>i.id===it.id);
       if(k>=0) S.items[k]=it; else S.items.push(it);
       if(ED.fromShop){ S.shop=S.shop.filter(x=>x.id!==ED.fromShop); await save("shop"); }
@@ -1031,7 +1167,7 @@ document.addEventListener("click", async e=>{
     case "tryClose": ED=null; $("#sheet").innerHTML=""; break;
     case "tryShop":{ const b=window._tryItem; S.shop.unshift({id:uid(),cat:b.cat,type:b.type,color:b.color,name:b.name||autoName(),photo:b.photo||null,cut:b.cut||null,why:"צולם בחנות",at:Date.now(),bought:false});
       await save("shop"); toast("נוסף לרשימת הקניות 🛍"); ED=null; $("#sheet").innerHTML=""; render(); break; }
-    case "tryBuy":{ const b=window._tryItem; const it={id:uid(),cat:b.cat,type:b.type,color:b.color,name:(b.name||autoName()).trim(),photo:b.photo,cut:b.photo?b.cut:null,useCut:b.useCut!==false};
+    case "tryBuy":{ const b=window._tryItem; const it={id:uid(),cat:b.cat,type:b.type,color:b.color,name:(b.name||autoName()).trim(),photo:b.photo,cut:b.photo?b.cut:null,useCut:b.useCut!==false,swatch:b.swatch||null,pattern:!!b.pattern};
       S.items.push(it); await save("items"); toast("נוסף לארון 🎉"); ED=null; $("#sheet").innerHTML=""; render(); break; }
     case "shopAdd":{ const r=(window._recs||[])[+v]; if(!r) return;
       S.shop.unshift({id:uid(),cat:r.cat,type:r.type,color:r.color,name:r.name,why:r.why,at:Date.now(),bought:false});
@@ -1050,8 +1186,7 @@ document.addEventListener("click", async e=>{
 document.addEventListener("input", e=>{ if(e.target.dataset.a==="edPick"){ ED.color=e.target.value; drawEditor(); } });
 $("#photoIn").addEventListener("change", async e=>{
   const f=e.target.files[0]; e.target.value=""; if(!f||!ED) return;
-  try{ const r=await processPhoto(f); ED.photo=r.photo; ED.color=r.color; ED.mark=null; ED.cut=null; ED.useCut=true; ED.cutBusy=true; drawEditor();
-    const cut=await makeCutout(r.photo); if(ED && ED.photo===r.photo){ ED.cut=cut; ED.cutBusy=false; drawEditor(); } }
+  try{ const r=await processPhoto(f); ED.photo=r.photo; ED.color=r.color; ED.mark=null; analyzePhoto(r.photo); }
   catch(err){ toast("לא הצלחתי לקרוא את התמונה"); }
 });
 $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.target.value=""; if(f) importBackup(f); });
@@ -1080,7 +1215,9 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
   }catch(e){ S.items=[]; toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
   render();
   // פריטים שצולמו לפני שהייתה הסרת רקע: מכינים להם גרסה בלי רקע ברקע
-  (async()=>{ let ch=false; for(const it of S.items){ if(it.photo && it.cut===undefined){ it.cut=await makeCutout(it.photo); ch=true; } }
+  (async()=>{ let ch=false; for(const it of S.items){ if(!it.photo || it.cutV===2) continue;
+      const r=await removeBg(it.photo); it.cut=r.cut; it.cutV=2; const w=await makeSwatch(it.photo, r.alpha); it.swatch=w.swatch;
+      it.pattern= !["shoes","acc"].includes(it.cat) && w.pattern; ch=true; await save("items"); if(S.tab!=="me") render(); }
     if(ch){ await save("items"); if(S.tab==="look") render(); } })();
   // עבודה בלי אינטרנט כשהאפליקציה מותקנת במסך הבית
   if(!NATIVE && "serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
