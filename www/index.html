@@ -266,7 +266,7 @@ const CP = NATIVE ? (window.Capacitor.Plugins||{}) : {};
 const CATS = {
   top:{name:"חלק עליון", types:{tee:"טישרט", turtleneck:"גולף", shirt:"חולצה מכופתרת", sweater:"סוודר", dress:"שמלה"}},
   bottom:{name:"חלק תחתון", types:{straight:"מכנס ישר", wide:"מכנס רחב", balloon:"מכנס בלון", jeans:"ג׳ינס", skirt:"חצאית"}},
-  outer:{name:"עליונית", types:{blazer:"בלייזר", jacket:"ז׳קט"}},
+  outer:{name:"עליונית", types:{blazer:"בלייזר", jacket:"ז׳קט", coat:"מעיל ארוך"}},
   shoes:{name:"נעליים", types:{boots:"מגפונים", loafers:"לופרס", sneakers:"סניקרס"}},
   acc:{name:"אקססוריז", types:{bag:"תיק צד", shoulderbag:"תיק כתף", scarf:"צעיף", earrings:"עגילים", necklace:"שרשרת", hat:"כובע"}}
 };
@@ -406,6 +406,9 @@ function avatarSVG(look, av, opts={}){
     s+=`<path d="M142 120 Q166 110 178 108 L190 130 L202 108 Q214 110 238 120 L232 246 L148 246 Z" fill="${tF}" ${stroke}/>`;
     s+=`<path d="M178 108 L170 122 L188 128 Z M202 108 L210 122 L192 128 Z" fill="${shade(tc,.92)}"/><line x1="190" y1="130" x2="190" y2="244" stroke="${shade(tc,.8)}" stroke-width="1"/>`;
   }
+  if(top && top.trim && !dress){
+    if(top.trim.collar) s+=`<path d="M178 107 L168 124 L189 130 Z M202 107 L212 124 L191 130 Z" fill="${top.trim.collar}" stroke="${shade(top.trim.collar,.8)}" stroke-width=".6"/>`;
+  }
   const T1=s.length;
   // חלק תחתון
   const bD=shade(bc,.75);
@@ -428,6 +431,7 @@ function avatarSVG(look, av, opts={}){
     }
   }
   if(!bare) s+=`<line x1="190" y1="300" x2="190" y2="${hem}" stroke="${bD}" stroke-width="1"/>`;
+  if(top && top.trim && top.trim.hem && !dress) s+=`<path d="M148 239 L232 239 L234 253 L146 253 Z" fill="${top.trim.hem}" stroke="${shade(top.trim.hem,.8)}" stroke-width=".6"/>`;
   // נעליים
   const shc=sh?sh.color:"#3a2a20", sT=sh?sh.type:"boots";
   const y0 = sT==="boots" ? (bare?470:btype==="balloon"?490:500) : 505;
@@ -446,7 +450,7 @@ function avatarSVG(look, av, opts={}){
   // עליונית
   if(out){
     const oc=out.color, o1=shade(oc,.95), oF=fab(out,oc,"o"), o2=oF!==oc?oF:shade(oc,.9), o3=shade(oc,.84);
-    const len = out.type==="jacket"?250:276;
+    const len = out.type==="jacket"?250: out.type==="coat"?366: 276;
     s+=`<path d="M140 120 L118 136 L110 262 L130 264 L144 156 Z" fill="${o2}" stroke="${shade(oc,.68)}" stroke-width=".9" stroke-linejoin="round"/><path d="M240 120 L262 136 L270 262 L250 264 L236 156 Z" fill="${o2}" stroke="${shade(oc,.68)}" stroke-width=".9" stroke-linejoin="round"/>`;
     const ost=`stroke="${shade(oc,.7)}" stroke-width=".9" stroke-linejoin="round"`;
     s+=`<path d="M138 122 Q156 107 182 106 L176 150 L172 ${len} L139 ${len} Z" fill="${oF}" ${ost}/><path d="M242 122 Q224 107 198 106 L204 150 L208 ${len} L241 ${len} Z" fill="${oF}" ${ost}/>`;
@@ -674,7 +678,7 @@ function render(){
 }
 function thumbOf(it){ return (it.cut&&it.useCut!==false)?`<img class="cutimg" src="${it.cut}" alt="">`:it.photo?`<img src="${it.photo}" alt="">`:itemIcon(it); }
 // גודל אמיתי משוער של כל סוג בגד (בס"מ), כדי שבתצוגה בשקוף הבגדים יהיו בפרופורציה אחד לשני
-const REAL_H={tee:62,turtleneck:64,shirt:70,sweater:64,dress:100,blazer:74,jacket:62,straight:102,wide:104,balloon:98,jeans:102,skirt:60};
+const REAL_H={coat:104,tee:62,turtleneck:64,shirt:70,sweater:64,dress:100,blazer:74,jacket:62,straight:102,wide:104,balloon:98,jeans:102,skirt:60};
 const SHOE_W=30; // רוחב זוג נעליים
 function clothesHTML(l){
   const dress=!!(l.top&&l.top.type==="dress");
@@ -849,7 +853,7 @@ function closePicker(){ $("#sheet").innerHTML=""; }
 let ED=null;
 function openEditor(it){
   ED = it ? {...it, isNew:false} : {id:uid(), cat:"top", type:"tee", color:"#f7f5f0", name:"", photo:null, isNew:true, autoName:true};
-  if(ED.photo && ED.cutV!==5) analyzePhoto(ED.photo);
+  if(ED.photo && ED.cutV!==6) analyzePhoto(ED.photo);
   drawEditor();
 }
 function autoName(){ return `${CATS[ED.cat].types[ED.type]} ${colorName(ED.color)}`; }
@@ -938,7 +942,7 @@ function makeSwatch(photo, alphaSrc){
   return Promise.all([load(photo),load(alphaSrc)]).then(([img,am])=>{
     if(!img) return {swatch:null,pattern:false,color:null};
     const W=img.naturalWidth,H=img.naturalHeight, side=Math.max(12,Math.round(Math.min(W,H)*.24));
-    let best=null, found=false, cands=[], medianSd, sleeve=null;
+    let best=null, found=false, cands=[], medianSd, sleeve=null, trimC=null;
     if(am){
       const pc=document.createElement("canvas"); pc.width=W; pc.height=H; const px=pc.getContext("2d"); px.drawImage(img,0,0); const pd=px.getImageData(0,0,W,H).data;
       const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"); x.drawImage(am,0,0,W,H);
@@ -971,6 +975,11 @@ function makeSwatch(photo, alphaSrc){
         let op=0,n=0; for(let j=y;j<y+s2;j+=2) for(let i=xx;i<xx+s2;i+=2){ n++; if(!bg[j*W+i]) op++; }
         if(op/n<.97) continue; slv.push({x:xx,y,tr:texture(xx,y,s2)});
       }
+      // צווארון ושוליים בצבע אחר (למשל סוודר חום עם צווארון וחולצה לבנה מתחת)
+      const patch=(cx,cy)=>{ const R=[],G=[],B=[]; let tot=0;
+        for(let j=Math.max(0,cy-s2/2|0);j<Math.min(H,cy+s2/2);j+=2) for(let i=Math.max(0,cx-s2/2|0);i<Math.min(W,cx+s2/2);i+=2){ tot++; const p=j*W+i; if(d[p*4+3]>128){ const o=p*4; R.push(pd[o]);G.push(pd[o+1]);B.push(pd[o+2]); } }
+        if(R.length<tot*.5) return null; const md=a=>{a.sort((u,v)=>u-v);return a[a.length>>1];}; return rgb2hex([md(R),md(G),md(B)]); };
+      trimC={collar:patch(bx0+bw/2, by0+Math.round(bh*.05)), hem:patch(bx0+bw/2, by1-Math.round(bh*.04))};
       if(slv.length>=2){ const ts=slv.map(c=>c.tr).sort((a,b)=>a-b), mt=ts[ts.length>>1]; const c=slv.find(c=>c.tr===mt)||slv[0];
         const sc2=document.createElement("canvas"); sc2.width=48; sc2.height=48; const x2=sc2.getContext("2d"); x2.drawImage(img,c.x,c.y,s2,s2,0,0,48,48);
         const q2=x2.getImageData(0,0,48,48).data, R2=[],G2=[],B2=[]; for(let i=0;i<q2.length;i+=4){R2.push(q2[i]);G2.push(q2[i+1]);B2.push(q2[i+2]);}
@@ -1012,7 +1021,10 @@ function makeSwatch(photo, alphaSrc){
       const bs=Object.values(acc).sort((u,v)=>v[3]-u[3]).map(a=>rgb2hex([a[0]/a[3],a[1]/a[3],a[2]/a[3]]));
       color = (lum(bs[0])>.82 && bs[1]) ? bs[1] : bs[0];
     }
-    return {swatch:sc.toDataURL("image/jpeg",.8), pattern, color, sleeve};
+    let trim=null;
+    if(trimC && color){ const far=c=> c && Math.hypot(...hex2rgb(c).map((v,i)=>v-hex2rgb(color)[i]))>90 ? c : null;
+      trim={collar:far(trimC.collar), hem:far(trimC.hem)}; if(!trim.collar && !trim.hem) trim=null; }
+    return {swatch:sc.toDataURL("image/jpeg",.8), pattern, color, sleeve, trim};
   });
 }
 // הסרת רקע עם מודל שרץ במכשיר (נטען פעם אחת מהאתר, ואז עובד גם בלי אינטרנט); אם נכשל — השיטה הפשוטה
@@ -1089,10 +1101,13 @@ async function analyzePhoto(photo){
   const r=await removeBg(photo);
   if(!ED || ED.photo!==photo) return;
   if(r.flip){ ED.photo=await rotate180(photo); photo=ED.photo; }
-  ED.cut=r.cut; ED.cutV=r.model?5:1; ED.cutBusy=false;
+  ED.cut=r.cut; ED.cutV=r.model?6:1; ED.cutBusy=false;
   const w=await makeSwatch(photo, r.alpha);
   if(!ED || ED.photo!==photo) return;
-  ED.swatch=w.swatch; ED.sleeve=w.sleeve; ED.pattern= !["shoes","acc"].includes(ED.cat) && w.pattern;
+  ED.swatch=w.swatch; ED.sleeve=w.sleeve; ED.trim= ED.cat==="top" ? w.trim : null;
+  // מעיל ארוך: לפי יחס הגובה לרוחב של הבגד בתמונה
+  if(ED.cat==="outer" && !ED.typeTouched && r.cut){ const ar=await new Promise(res=>{const i=new Image(); i.onload=()=>res(i.naturalHeight/i.naturalWidth); i.onerror=()=>res(0); i.src=r.cut;}); if(ar>1.45) ED.type="coat"; }
+  ED.pattern= !["shoes","acc"].includes(ED.cat) && w.pattern;
   if(w.color && !ED.mark) ED.color=w.color;   // צבע מהבד עצמו, אלא אם בחרת בנגיעה
   drawEditor();
 }
@@ -1224,7 +1239,7 @@ document.addEventListener("click", async e=>{
     case "photo": $("#photoIn").click(); break;
     case "pick": pickColor(e); break;
     case "edCat": ED.cat=v; ED.type=Object.keys(CATS[v].types)[0]; drawEditor(); break;
-    case "edType": ED.type=v; drawEditor(); break;
+    case "edType": ED.type=v; ED.typeTouched=true; drawEditor(); break;
     case "useCut": ED.useCut = ED.useCut===false; drawEditor(); break;
     case "edPattern": ED.pattern=!ED.pattern; drawEditor(); break;
     case "rot":{ if(!ED||!ED.photo) return; ED.photo=await rotate90(ED.photo); ED.mark=null; analyzePhoto(ED.photo); break; }
@@ -1233,7 +1248,7 @@ document.addEventListener("click", async e=>{
     case "edColor": ED.color=v; drawEditor(); break;
     case "edSave":{
       const it={id:ED.id,cat:ED.cat,type:ED.type,color:ED.color,name:(ED.name||autoName()).trim(),photo:ED.photo,
-        cut: ED.photo ? ED.cut : null, useCut: ED.useCut!==false, swatch: ED.photo?ED.swatch||null:null, sleeve: ED.photo?ED.sleeve||null:null, pattern: !!(ED.photo&&ED.pattern&&!["shoes","acc"].includes(ED.cat)), cutV: ED.cutV||1};
+        cut: ED.photo ? ED.cut : null, useCut: ED.useCut!==false, swatch: ED.photo?ED.swatch||null:null, sleeve: ED.photo?ED.sleeve||null:null, trim: ED.photo?ED.trim||null:null, pattern: !!(ED.photo&&ED.pattern&&!["shoes","acc"].includes(ED.cat)), cutV: ED.cutV||1};
       const k=S.items.findIndex(i=>i.id===it.id);
       if(k>=0) S.items[k]=it; else S.items.push(it);
       if(ED.fromShop){ S.shop=S.shop.filter(x=>x.id!==ED.fromShop); await save("shop"); }
@@ -1301,10 +1316,10 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
   }catch(e){ S.items=[]; toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
   render();
   // פריטים שצולמו לפני שהייתה הסרת רקע: מכינים להם גרסה בלי רקע ברקע
-  (async()=>{ let ch=false; const todo=S.items.filter(it=>it.photo && it.cutV!==5); S.proc={done:0,total:todo.length}; if(todo.length) render();
+  (async()=>{ let ch=false; const todo=S.items.filter(it=>it.photo && it.cutV!==6); S.proc={done:0,total:todo.length}; if(todo.length) render();
     for(const it of todo){
       const r=await removeBg(it.photo); if(r.flip) it.photo=await rotate180(it.photo);
-      it.cut=r.cut; it.cutV=r.model?5:1; const w=await makeSwatch(it.photo, r.alpha); it.swatch=w.swatch; it.sleeve=w.sleeve; S.proc.done++;
+      it.cut=r.cut; it.cutV=r.model?6:1; const w=await makeSwatch(it.photo, r.alpha); it.swatch=w.swatch; it.sleeve=w.sleeve; it.trim= it.cat==="top" ? w.trim : null; S.proc.done++;
       it.pattern= !["shoes","acc"].includes(it.cat) && w.pattern; ch=true; await save("items"); if(S.tab!=="me") render(); }
     S.proc=null; if(todo.length) render();
     if(ch){ await save("items"); if(S.tab==="look") render(); } })();
