@@ -178,6 +178,7 @@ img.cutimg{object-fit:contain!important;padding:7%;filter:drop-shadow(0 3px 4px 
 .gst2 .gv.noshade::after{display:none}
 .gst2 .gv[data-k="bottom"]{z-index:1}.gst2 .gv[data-k="shoes"]{z-index:0}.gst2 .gv[data-k="outer"]{z-index:3}.gst2 .gv[data-k="top"]{z-index:2}
 .gst2 .empty-z{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px}
+.gpend{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:22px;opacity:.5}
 /* בגדים בשקוף עם נפח */
 .gst{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6% 8% 4%}
 .gst>div{display:flex;justify-content:center;align-items:flex-start;width:100%;position:relative;min-height:0}
@@ -679,11 +680,13 @@ function render(){
 function thumbOf(it){ return (it.cut&&it.useCut!==false)?`<img class="cutimg" src="${it.cut}" alt="">`:it.photo?`<img src="${it.photo}" alt="">`:itemIcon(it); }
 // גודל אמיתי משוער של כל סוג בגד (בס"מ), כדי שבתצוגה בשקוף הבגדים יהיו בפרופורציה אחד לשני
 const REAL_H={coat:104,tee:62,turtleneck:64,shirt:70,sweater:64,dress:100,blazer:74,jacket:62,straight:102,wide:104,balloon:98,jeans:102,skirt:60};
-const SHOE_W=30; // רוחב זוג נעליים
+const SHOE_W=30;
+const CUTV=8; // רוחב זוג נעליים
 function clothesHTML(l){
   const dress=!!(l.top&&l.top.type==="dress");
   const vol=(it,k)=>{
-    const inner = (it.cut && it.useCut!==false) ? `<img src="${it.cut}" alt="">` : it.photo ? `<img src="${it.photo}" alt="" class="rawimg">` : itemIcon(it);
+    const pending = it.photo && it.cutV!==CUTV && S.proc;
+    const inner = pending ? `<span class="gpend">⏳</span>` : (it.cut && it.useCut!==false) ? `<img src="${it.cut}" alt="">` : it.photo ? `<img src="${it.photo}" alt="" class="rawimg">` : itemIcon(it);
     const mask = (it.cut && it.useCut!==false) ? `-webkit-mask-image:url('${it.cut}');mask-image:url('${it.cut}');` : "";
     return `<span class="gv ${it.cut&&it.useCut!==false?"":"noshade"}" data-k="${k}" data-a="picker" data-c="${it.cat}" style="${mask}">${inner}</span>`;
   };
@@ -853,7 +856,7 @@ function closePicker(){ $("#sheet").innerHTML=""; }
 let ED=null;
 function openEditor(it){
   ED = it ? {...it, isNew:false} : {id:uid(), cat:"top", type:"tee", color:"#f7f5f0", name:"", photo:null, isNew:true, autoName:true};
-  if(ED.photo && ED.cutV!==6) analyzePhoto(ED.photo);
+  if(ED.photo && ED.cutV!==CUTV) analyzePhoto(ED.photo);
   drawEditor();
 }
 function autoName(){ return `${CATS[ED.cat].types[ED.type]} ${colorName(ED.color)}`; }
@@ -1029,6 +1032,23 @@ function makeSwatch(photo, alphaSrc){
 }
 // הסרת רקע עם מודל שרץ במכשיר (נטען פעם אחת מהאתר, ואז עובד גם בלי אינטרנט); אם נכשל — השיטה הפשוטה
 let BGR=null;
+// חלק עליון שצולם על הצד: גבוה מרוחב וסימטרי יותר בין למעלה ולמטה. מחזיר כמה לסובב (90 / -90) או 0
+function sidewaysTop(cut){
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{
+    const W=img.naturalWidth,H=img.naturalHeight; if(H/W<1.35) return res(0);
+    const c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"); x.drawImage(img,0,0); const d=x.getImageData(0,0,W,H).data;
+    const m=(a,b)=>d[(b*W+a)*4+3]>128; let sv=0,sh=0,n=0;
+    for(let y=0;y<H;y+=2) for(let xx=0;xx<W;xx+=2){ if(!m(xx,y)) continue; n++; if(m(W-1-xx,y)) sv++; if(m(xx,H-1-y)) sh++; }
+    if(!n || sh<=sv) return res(0);
+    // לאיזה צד לסובב: אחרי הסיבוב, הצווארון למעלה = "שקע" באמצע השורה העליונה
+    const firstCol=(fromLeft,yf)=>{ const y=Math.round(H*yf); if(fromLeft){ for(let i=0;i<W;i++) if(m(i,y)) return i/W; } else { for(let i=W-1;i>=0;i--) if(m(i,y)) return (W-1-i)/W; } return 1; };
+    const dipLeft = firstCol(true,.5)-(firstCol(true,.35)+firstCol(true,.65))/2;    // הצווארון בצד שמאל → לסובב עם השעון
+    const dipRight= firstCol(false,.5)-(firstCol(false,.35)+firstCol(false,.65))/2; // הצווארון בצד ימין → נגד השעון
+    res(dipLeft>dipRight ? 90 : -90);
+  }; img.onerror=()=>res(0); img.src=src0(cut); });
+}
+const src0=s=>s;
+async function rotateBy(src,deg){ if(!deg) return src; let r=await rotate90(src); if(deg===-90){ r=await rotate90(r); r=await rotate90(r); } return r; }
 async function removeBg(src){
   try{
     if(!BGR) BGR=await import("./vendor/bgr.js");
@@ -1036,9 +1056,27 @@ async function removeBg(src){
     let alpha=await new Promise(r=>{const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(blob);});
     let flip=false, out=await trimAlpha(alpha);
     if(out && await hookAtBottom(out)){ alpha=await rotate180(alpha); flip=true; out=await trimAlpha(alpha); }   // צולם הפוך — הקולב למטה
-    if(out) return {cut:out,alpha,flip,model:true};
+    if(out) return {cut:await straighten(out),alpha,flip,model:true};
   }catch(e){ console.warn("bg model failed",e); }
   return {cut:await makeCutout(src), alpha:null, flip:false, model:false};
+}
+// יישור: אם הבגד צולם קצת עקום, מסובבים אותו לפי הציר הראשי של הצורה שלו
+function straighten(src){
+  return new Promise(res=>{ const img=new Image(); img.onload=()=>{
+    const W=img.naturalWidth,H=img.naturalHeight, c=document.createElement("canvas"); c.width=W; c.height=H; const x=c.getContext("2d"); x.drawImage(img,0,0);
+    const d=x.getImageData(0,0,W,H).data; let n=0,mx=0,my=0;
+    for(let j=0;j<H;j+=2) for(let i=0;i<W;i+=2) if(d[(j*W+i)*4+3]>128){ n++; mx+=i; my+=j; }
+    if(n<50) return res(src); mx/=n; my/=n; let a=0,b=0,cc=0;
+    for(let j=0;j<H;j+=2) for(let i=0;i<W;i+=2) if(d[(j*W+i)*4+3]>128){ const dx=i-mx, dy=j-my; a+=dx*dx; b+=dx*dy; cc+=dy*dy; }
+    let ang=.5*Math.atan2(2*b,a-cc)*180/Math.PI;          // זווית הציר הראשי ביחס לאופק
+    const elong=Math.sqrt(((a+cc)+Math.hypot(a-cc,2*b))/Math.max(1e-6,(a+cc)-Math.hypot(a-cc,2*b)));
+    let dev = Math.abs(ang)>45 ? ang-Math.sign(ang)*90 : ang;   // סטייה מאנך או מאופק
+    if(elong<1.15 || Math.abs(dev)<3 || Math.abs(dev)>25) return res(src);
+    const r=-dev*Math.PI/180, cw=Math.ceil(Math.abs(W*Math.cos(r))+Math.abs(H*Math.sin(r))), ch=Math.ceil(Math.abs(W*Math.sin(r))+Math.abs(H*Math.cos(r)));
+    const o=document.createElement("canvas"); o.width=cw; o.height=ch; const ox=o.getContext("2d");
+    ox.translate(cw/2,ch/2); ox.rotate(r); ox.drawImage(img,-W/2,-H/2);
+    trimAlpha(o.toDataURL("image/png")).then(t=>res(t||src));
+  }; img.onerror=()=>res(src); img.src=src; });
 }
 // האם יש "וו" צר בתחתית הבגד (= התמונה הפוכה)
 function hookAtBottom(src){
@@ -1092,7 +1130,7 @@ function trimAlpha(src){
 function rotate90(src){
   return new Promise(res=>{ const img=new Image(); img.onload=()=>{
     const cv=document.createElement("canvas"); cv.width=img.naturalHeight; cv.height=img.naturalWidth; const x=cv.getContext("2d");
-    x.translate(cv.width,0); x.rotate(Math.PI/2); x.drawImage(img,0,0); res(cv.toDataURL("image/jpeg",.85)); };
+    x.translate(cv.width,0); x.rotate(Math.PI/2); x.drawImage(img,0,0); res(cv.toDataURL(src.startsWith("data:image/png")?"image/png":"image/jpeg",.88)); };
     img.src=src; });
 }
 // אחרי צילום/סיבוב: צבע, הסרת רקע, דגימת בד
@@ -1101,7 +1139,8 @@ async function analyzePhoto(photo){
   const r=await removeBg(photo);
   if(!ED || ED.photo!==photo) return;
   if(r.flip){ ED.photo=await rotate180(photo); photo=ED.photo; }
-  ED.cut=r.cut; ED.cutV=r.model?6:1; ED.cutBusy=false;
+  if(ED.cat==="top" && r.cut){ const deg=await sidewaysTop(r.cut); if(deg){ ED.photo=await rotateBy(photo,deg); photo=ED.photo; r.cut=await rotateBy(r.cut,deg); r.alpha=r.alpha&&await rotateBy(r.alpha,deg); } }
+  ED.cut=r.cut; ED.cutV=r.model?CUTV:1; ED.cutBusy=false;
   const w=await makeSwatch(photo, r.alpha);
   if(!ED || ED.photo!==photo) return;
   ED.swatch=w.swatch; ED.sleeve=w.sleeve; ED.trim= ED.cat==="top" ? w.trim : null;
@@ -1316,10 +1355,11 @@ $("#importIn").addEventListener("change", e=>{ const f=e.target.files[0]; e.targ
   }catch(e){ S.items=[]; toast("האחסון במכשיר לא זמין — השינויים לא יישמרו"); }
   render();
   // פריטים שצולמו לפני שהייתה הסרת רקע: מכינים להם גרסה בלי רקע ברקע
-  (async()=>{ let ch=false; const todo=S.items.filter(it=>it.photo && it.cutV!==6); S.proc={done:0,total:todo.length}; if(todo.length) render();
+  (async()=>{ let ch=false; const todo=S.items.filter(it=>it.photo && it.cutV!==CUTV); S.proc={done:0,total:todo.length}; if(todo.length) render();
     for(const it of todo){
       const r=await removeBg(it.photo); if(r.flip) it.photo=await rotate180(it.photo);
-      it.cut=r.cut; it.cutV=r.model?6:1; const w=await makeSwatch(it.photo, r.alpha); it.swatch=w.swatch; it.sleeve=w.sleeve; it.trim= it.cat==="top" ? w.trim : null; S.proc.done++;
+      if(it.cat==="top" && r.cut){ const deg=await sidewaysTop(r.cut); if(deg){ it.photo=await rotateBy(it.photo,deg); r.cut=await rotateBy(r.cut,deg); r.alpha=r.alpha&&await rotateBy(r.alpha,deg); } }
+      it.cut=r.cut; it.cutV=r.model?CUTV:1; const w=await makeSwatch(it.photo, r.alpha); it.swatch=w.swatch; it.sleeve=w.sleeve; it.trim= it.cat==="top" ? w.trim : null; S.proc.done++;
       it.pattern= !["shoes","acc"].includes(it.cat) && w.pattern; ch=true; await save("items"); if(S.tab!=="me") render(); }
     S.proc=null; if(todo.length) render();
     if(ch){ await save("items"); if(S.tab==="look") render(); } })();
